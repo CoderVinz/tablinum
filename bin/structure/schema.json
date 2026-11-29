@@ -1,6 +1,6 @@
 {
-  "version": 13,
-  "updated": "2026-07-24",
+  "version": 14,
+  "updated": "2026-11-29",
   "description": "Canonical wiki folder layout for tablinum. version is the migration signal: bump it whenever the layout changes, add a rename entry and/or a bin/migrations/NNN script for the change, and the laptop's migrate-structure.sh will pick it up on next sync.",
   "spine": ["wiki/index.md", "wiki/hot.md", "wiki/log.md"],
   "folders": [

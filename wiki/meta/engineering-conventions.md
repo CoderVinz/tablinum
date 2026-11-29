@@ -138,7 +138,7 @@ Agents read this page before connecting to any machine, and update it (and the m
 
 ## Starting a new project
 
-1. Create `wiki/projects/<slug>/<Project Name>.md` from `_templates/project.md` (+ empty `bugs/ decisions/ improvements/ notes/`)
+1. Create `wiki/projects/<slug>/<Project Name>.md` from `_templates/project.md` (+ empty `bugs/ decisions/ improvements/ notes/`). The file name is the project's `title:`, unique in the vault, without `/ \ : * ? " < > | # ^ [ ]`. Vaults from before structure v14 still have `_project.md`; `/migrate` renames them.
 2. Add the project to [[hot]] under Active context
 3. Log it in [[log]]
 

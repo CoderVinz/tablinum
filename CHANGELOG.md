@@ -9,6 +9,27 @@ independently from upstream.
 
 Fixes taken from PR #1 (thanks bartolomeo902), plus follow-ups it surfaced.
 
+### ⚠️ Upgrade — structure v14
+
+After `bash bin/sync.sh`, run `/migrate` (or `bash bin/migrate-structure.sh`,
+then `--apply`). To see exactly which notes and links will change first:
+`bash bin/migrations/014-name-project-notes.sh --dry-run`. Lines starting with
+`KEEP` (note not renamed) or `CHECK` (link left as is) need a look by hand.
+
+### Changed
+- **Project main note is named after the project** (proposed in PR #1):
+  `projects/<slug>/<Project Name>.md` instead of `_project.md`, so wikilinks are
+  unambiguous and the graph shows readable labels. Templates, `SETUP.md`,
+  `AGENTS.md` and `engineering-conventions.md` follow.
+- **Migration 014** renames every existing `_project.md` (in `projects/` and
+  `archives/`) after its `title:` with `git mv` and rewrites the links to it:
+  bare `[[_project]]` (resolved to the project folder the linking note is in),
+  aliases, headings, embeds, path links, the technology table's
+  `[[_project\|<slug>]]`, and full paths in `.md`/`.base`/`.canvas` files. A
+  note whose title is missing, has characters not allowed in a note name, or
+  is already taken by another note is kept and reported; so is a bare link
+  outside any project that can't be resolved.
+
 ### Added
 - **Access and infrastructure note** guidance in `engineering-conventions.md`:
   one `operations/Access and infrastructure.md` page with host aliases, which
