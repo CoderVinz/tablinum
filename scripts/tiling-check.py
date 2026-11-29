@@ -37,7 +37,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
@@ -273,16 +273,19 @@ def _split_text(text: str, limit: int) -> list[str]:
             current = para
         else:
             current = f"{current}\n\n{para}" if current else para
-    if current.strip():
+    if current:
         pieces.append(current)
-    return pieces or [text]
+    return [p for p in pieces if p.strip()] or [text]
 
 
 def _embed_chunk(text: str, model: str, url: str) -> list[float]:
-    """Embed a chunk; on failure retry with halves so large pages are not dropped."""
+    """Embed a chunk; if Ollama rejects it (HTTP error, e.g. over context), retry with halves.
+
+    Connection errors (Ollama down) are not retried: halving cannot fix them.
+    """
     try:
         return embed(text, model, url)
-    except Exception:
+    except urllib.error.HTTPError:
         if len(text) <= EMBED_MIN_CHUNK_CHARS:
             raise
         mid = len(text) // 2
@@ -292,9 +295,15 @@ def _embed_chunk(text: str, model: str, url: str) -> list[float]:
 
 
 def embed_long(text: str, model: str, url: str) -> list[float]:
-    """Chunk-and-average embedding. Short pages keep the original single-call path."""
-    if len(text) <= EMBED_CHUNK_CHARS:
+    """Embed in one call; only if Ollama rejects the page, chunk and average.
+
+    Pages that embed fine keep exactly the vector (and cache entry) they had before.
+    """
+    try:
         return embed(text, model, url)
+    except urllib.error.HTTPError:
+        if len(text) <= EMBED_CHUNK_CHARS:
+            raise
     pieces = _split_text(text, EMBED_CHUNK_CHARS)
     vectors = [_embed_chunk(piece, model, url) for piece in pieces]
     weights = [len(piece) for piece in pieces]
@@ -379,7 +388,7 @@ def run_check(
                 log(f"ERR embedding {rel}: {exc}")
                 skipped_counts["embed_error"] = skipped_counts.get("embed_error", 0) + 1
                 continue
-            computed_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+            computed_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             cache["embeddings"][rel] = {
                 "hash": h,
                 "embedding": emb,
@@ -416,7 +425,7 @@ def run_check(
     errors = [p for p in pairs if p[0] >= error_]
     reviews = [p for p in pairs if review <= p[0] < error_]
 
-    generated_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     generated_date = generated_at[:10]
 
     out_lines: list[str] = []

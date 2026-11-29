@@ -5,6 +5,31 @@ independently from upstream.
 
 ---
 
+## [Unreleased]
+
+Fixes taken from PR #1 (thanks bartolomeo902).
+
+### Fixed
+- **Auto-commit lock check never ran.** `hooks/hooks.json` guarded the
+  `wiki-lock` calls with `[ -x scripts/wiki-lock.sh ]`, but the script ships as
+  mode 644, so the "defer auto-commit while locks are held" check and
+  `clear-stale` were silently skipped. Guards now use `[ -f ... ]` (the script
+  is always invoked with `bash`).
+- **`scripts/tiling-check.py`: long pages no longer fail with `embed_error`.**
+  Every page is still embedded in one call first, so pages that worked before
+  keep the same vector and cache entry. Only when Ollama rejects a page over
+  2000 characters (HTTP error, e.g. over the model's context) is it split on
+  paragraph boundaries, embedded per chunk and averaged by length; a chunk that
+  is still rejected is retried in halves. Connection errors (Ollama down) are
+  not retried. Hermetic check: `python3 scripts/test_tiling_chunking.py`. Also
+  replaces deprecated `datetime.utcnow()` (kept Python 3.10 compatible) and
+  gives the generated report standard frontmatter so it passes lint.
+- Shipped meta pages (`dashboard`, `getting-started`, `methodology-modes`,
+  `transport-fallback`) gain the missing `created`/`updated`/`tags`
+  frontmatter, so they pass lint.
+
+---
+
 ## [2.0.0] — 2026-07-24 — "Engineering Layout"
 
 The vault gets a purpose-built, self-migrating layout, its own first-class
