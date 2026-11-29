@@ -2,6 +2,7 @@
 type: project
 title: "{{title}}"
 project: "{{slug}}"
+portfolio: main-work   # main-work | side-work | personal (optional)
 status: active
 created: "{{date}}"
 updated: "{{date}}"

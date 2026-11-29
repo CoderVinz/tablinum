@@ -90,6 +90,14 @@ Litmus test when filing: "if this project ended tomorrow, is the note dead?" Dea
 
 Every engineering note carries `type`, `title`, `project`, `status`, `created`, `updated`, `tags`. Dashboards (engineering.base) key on these — a note with missing `type`/`project`/`status` is invisible to them. `wiki-lint` should flag violations.
 
+Project notes may also carry `portfolio:` to classify the project at a glance (the engineering.base **Project Portfolio** view groups by it):
+
+- `main-work` — the main work project(s) in focus (template default)
+- `side-work` — work-related but secondary (side client, support work)
+- `personal` — personal projects and experiments (only on a vault you keep on your own machine; see [[personal-network-conventions]])
+
+Keep it stable when the project is archived. The field is optional; projects without it appear ungrouped.
+
 `project:` is a single slug, a list (`[slug-a, slug-b]` for notes affecting several projects), or `cross` for company-wide notes with no specific project.
 
 Status lifecycles:

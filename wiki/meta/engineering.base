@@ -9,6 +9,8 @@ properties:
     displayName: Name
   project:
     displayName: Project
+  portfolio:
+    displayName: Portfolio
   type:
     displayName: Type
   status:
@@ -107,6 +109,19 @@ views:
       - title
       - file.name
       - deadline
+      - updated
+  - type: table
+    name: Project Portfolio
+    filters:
+      and:
+        - type == "project"
+    groupBy:
+      property: portfolio
+      direction: ASC
+    order:
+      - title
+      - file.name
+      - status
       - updated
   - type: table
     name: Open Bugs
