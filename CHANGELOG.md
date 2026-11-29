@@ -7,9 +7,24 @@ independently from upstream.
 
 ## [Unreleased]
 
-Fixes taken from PR #1 (thanks bartolomeo902).
+Fixes taken from PR #1 (thanks bartolomeo902), plus follow-ups it surfaced.
+
+### Added
+- **Access and infrastructure note** guidance in `engineering-conventions.md`:
+  one `operations/Access and infrastructure.md` page with host aliases, which
+  key/account to use and mistakes not to repeat — never secrets, only the name
+  of the password-manager entry. `AGENTS.md` tells agents to read it before
+  connecting to any machine.
+- `engineering.base` **Active Projects** view shows the project `title`
+  (every MOC file is `_project.md`, so `file.name` alone read "_project").
 
 ### Fixed
+- **Scripts shipped non-executable.** Every script under `bin/` and `scripts/`
+  was mode 644, so the `[ -x ... ]` feature checks in skills were always false
+  on native Linux/macOS clones: tiling lint and address allocation
+  (`wiki-lint`, `wiki-ingest`), boundary scoring (`autoresearch`) and hybrid
+  retrieval detection (`wiki-query`, `wiki-retrieve`) were silently skipped.
+  All are now mode 755.
 - **Auto-commit lock check never ran.** `hooks/hooks.json` guarded the
   `wiki-lock` calls with `[ -x scripts/wiki-lock.sh ]`, but the script ships as
   mode 644, so the "defer auto-commit while locks are held" check and
