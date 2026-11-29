@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# pre-push guard for the optional personal layer: refuses to push anything
+# under wiki/life/ to the public tablinum repository.
+# Installed into .git/hooks/pre-push by bin/setup-life.sh; install it by hand
+# in a machinery clone that pushes to tablinum:
+#   cp bin/hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+#
+# Also a helper for setup-life.sh:
+#   bash bin/hooks/pre-push --is-public <url>   # exit 0 if url is tablinum
+set -u
+
+is_public() { # host-agnostic: any URL whose path ends in codervinz/tablinum
+  u=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  u=${u%/}; u=${u%.git}; u=${u%/}
+  case "$u" in *[/:]codervinz/tablinum) return 0 ;; esac
+  return 1
+}
+
+if [ "${1:-}" = "--is-public" ]; then is_public "${2:-}"; exit $?; fi
+
+url="${2:-}"
+is_public "$url" || exit 0
+
+zero=0000000000000000000000000000000000000000
+refuse() { echo "pre-push: refused — $1" >&2; echo "  Push personal vaults to your own private remote only." >&2; exit 1; }
+while read -r _lref lsha _rref _rsha; do
+  [ "$lsha" = "$zero" ] && continue # branch deletion
+  # whole history of what is pushed, not just the new range: a force push over
+  # unfetched remote commits must not slip a deleted wiki/life/ through
+  hits=$(git log --format=%H --name-only "$lsha" -- wiki/life) || refuse "could not inspect the pushed history"
+  [ -n "$hits" ] && refuse "this push carries wiki/life/ (personal notes) to the public tablinum repository."
+done
+exit 0

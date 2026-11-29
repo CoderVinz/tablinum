@@ -71,6 +71,7 @@ wiki/
 | New service/system encountered | `service` | `operations/services/<name>.md` |
 | New jargon/acronym heard | `glossary` | `concepts/<term>.md` |
 | Figured out a company process | `process` | `operations/processes/<name>.md` (link its `tools:` + `project:`) |
+| Person/group/event from private life (only if `wiki/life/` exists) | `life-person` / `life-group` / `life-event` / `life-place` | `life/people/`, `life/groups/`, `life/events/`, `life/travel/`, `life/places/` — see [[personal-network-conventions]] |
 | Project finished | — | move `projects/<slug>/` → `archives/<year>/<slug>/`, set the project note status to `archived` |
 
 Cross-project note → see next section. Unsure which project → ask, don't guess.

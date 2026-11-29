@@ -35,6 +35,24 @@ then `--apply`). To see exactly which notes and links will change first:
   directly it only previews. Fixture test: `bash scripts/test_migration_014.sh`.
 
 ### Added
+- **Optional personal-network layer** (proposed in PR #1), off by default:
+  templates `life-person`, `life-group`, `life-event`, `life-place`, the
+  `life-network.base` dashboard and `wiki/meta/personal-network-conventions.md`
+  (layout, certainty levels `confirmed | probable | candidate`, privacy rules).
+  Switch it on with `bash bin/setup-life.sh`, which creates `wiki/life/`,
+  installs a **pre-push guard** (`bin/hooks/pre-push`) refusing any push that
+  carries `wiki/life/` to the public tablinum repository, and **refuses to run
+  on a work laptop** (origin push `DISABLED`) or when any remote, push URL, host
+  or SSH alias can push to tablinum (a heuristic, not a guarantee). Test:
+  `bash scripts/test_setup_life.sh`. The tiling check and contextual prefixing,
+  the optional tools that can send pages off the machine, skip `wiki/life/`.
+  `AGENTS.md` and the routing table
+  send private-life people to `wiki/life/people/`, never `entities/`, and tell
+  agents never to create `wiki/life/` themselves. Vaults without `wiki/life/`
+  are unaffected.
+- **`portfolio` field** on project notes (`main-work | side-work | personal`,
+  optional, template default `main-work`) and a **Project Portfolio** view in
+  `engineering.base` grouped by it.
 - **Access and infrastructure note** guidance in `engineering-conventions.md`:
   one `operations/Access and infrastructure.md` page with host aliases, which
   key/account to use and mistakes not to repeat — never secrets, only the name

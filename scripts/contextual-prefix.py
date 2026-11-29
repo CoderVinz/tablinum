@@ -427,8 +427,10 @@ def process_page(page_path, force_synthetic=False, rebuild=False, peek=False,
 
 def collect_pages(target):
     if target == "--all" or target is None:
+        # wiki/life/ (optional personal layer) is never sent for prefixing
         return sorted(p for p in WIKI_DIR.rglob("*.md")
-                      if not any(part.startswith(".") for part in p.parts))
+                      if not any(part.startswith(".") for part in p.parts)
+                      and "life" not in p.relative_to(WIKI_DIR).parts[:1])
     p = Path(target)
     if not p.is_absolute():
         p = VAULT_ROOT / p

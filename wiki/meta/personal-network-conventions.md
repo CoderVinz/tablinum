@@ -19,6 +19,26 @@ Optional layer for vaults that also hold the user's **personal life** (people, g
 
 Navigation: [[Meta Index]] | [[engineering-conventions]] | `life-network.base` (dashboard)
 
+## Switching it on
+
+Run `bash bin/setup-life.sh` from the vault root. It creates the folders below and installs a **pre-push guard** (`bin/hooks/pre-push`) that refuses any push carrying `wiki/life/` to the public tablinum repository. It refuses to run when:
+
+- `origin` has push `DISABLED`, or there is no `origin` but a remote has push `DISABLED` — that is the tablinum work-laptop setup;
+- any remote (any push URL, any host or SSH alias) can push to the public tablinum repository.
+
+These checks are a heuristic, not a guarantee: a work laptop whose `origin` is a company git server isn't recognised, so don't run it there. Use it only on your own machine, with a **private** `origin` of your own and tablinum as a fetch-only `upstream`:
+
+```bash
+git remote add upstream https://github.com/CoderVinz/tablinum.git
+git remote set-url --push upstream DISABLED
+git branch -u upstream/main     # bin/sync.sh pulls machinery from the tracking branch
+git push origin main            # back up to your private origin (name it explicitly)
+```
+
+`bin/sync.sh` rebases your local commits onto upstream, so after a sync the backup push needs `git push --force-with-lease origin main` (it refuses if origin has commits you haven't seen). A bare `git push` goes to `upstream` and fails on `DISABLED`, which is safe. The guard checks the whole history of what you push: a repository that ever had `wiki/life/` in its history can never push to tablinum again, even after deleting the folder. Propose machinery changes from a clean clone instead.
+
+Agents never create `wiki/life/` on their own. In a machinery clone that pushes to tablinum, install the guard too: `cp bin/hooks/pre-push .git/hooks/pre-push`.
+
 ## Layout
 
 ```
@@ -57,3 +77,5 @@ Work contacts and companies stay in `wiki/entities/`; personal people live here.
 Keep out of the vault, even in a private one: phone numbers, e-mails, street addresses of other people, health data, money matters of third parties, and private conflicts. Keep originals, transcripts and media outside the vault and link to a source note that only holds an index and a short description.
 
 Use `sensitive: true` on every person, group and event note and never copy this layer into a public repository.
+
+The agent you use reads these notes like any other, so they reach its model provider. The optional tools that can send pages elsewhere skip `wiki/life/` in bulk runs: the tiling check (remote Ollama) and contextual prefixing (`--all --allow-egress`); naming a single life page explicitly still sends it. `sensitive:` itself is a label; nothing else reads it.

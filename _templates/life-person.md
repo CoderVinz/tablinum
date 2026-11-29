@@ -1,5 +1,5 @@
 ---
-type: "{{type}}" # family | friend | acquaintance | colleague
+type: friend # family | friend | acquaintance | colleague
 title: "{{name}}"
 relationship: ""
 relationship_status: candidate # confirmed | probable | candidate

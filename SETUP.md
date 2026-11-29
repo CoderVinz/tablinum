@@ -115,6 +115,7 @@ Commit the scaffold locally.
 - **Backup**: local-only means this laptop holds the only copy of the content. Either place the vault inside a work OneDrive-synced folder, or confirm employer endpoint backup covers it. Record the choice in `BACKUP`.
 - **Machinery updates in**: `git fetch origin && git merge origin/main` (merge may touch machinery files only; content lives in paths the remote never changes).
 - **Machinery improvements out**: if you improve a skill/template here and want to keep it across jobs, redo the change in the tablinum repo from the personal machine and push from there. Never from here.
+- **No personal life notes on this laptop.** The optional personal layer (`bin/setup-life.sh`, `wiki/life/`) is for a vault on your own machine; the script refuses here because push is disabled (a heuristic: it can't recognise a work laptop set up differently, so don't run it here).
 - Employer policy check: opencode sends prompts/content to its configured model provider — confirm the provider and the note-taking itself are within policy before putting sensitive work information in the vault.
 
 ## 8. DragonScale Memory (optional memory layer)

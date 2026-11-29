@@ -4,6 +4,8 @@ Work second brain — Obsidian vault + agent wiki machinery, portable across wor
 
 **Design rule: this repo carries the *system*, never the *content*.** Work notes are committed locally on the work laptop and are never pushed here. That keeps work data off personal GitHub, and makes the setup trivially portable when changing laptop or employer.
 
+**Optional personal layer.** A vault on your *own* machine can also hold personal life (people, groups, events, trips, places) under `wiki/life/`: switch it on with `bash bin/setup-life.sh`, rules in `wiki/meta/personal-network-conventions.md`. Never on a work laptop, and only with a private `origin` of your own: the script refuses the tablinum work-laptop setup and any remote that can push to this public repo, and installs a pre-push guard. These checks are a heuristic, not a guarantee.
+
 ## What lives here
 
 | Path | Purpose |

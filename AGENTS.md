@@ -78,6 +78,11 @@ Templates for `project`, `bug`, `decision`, `improvement`, `runbook`, `incident`
 
 If the vault has `wiki/operations/Access and infrastructure.md`, read it before connecting to any machine (rules in `wiki/meta/engineering-conventions.md`, "Access and infrastructure note"). Never write secrets in the vault.
 
+## Personal network (optional)
+
+- Only if `wiki/life/` exists: personal life (family, friends, groups, events, trips, places) is filed there, as described in `wiki/meta/personal-network-conventions.md` (templates `life-person`, `life-group`, `life-event`, `life-place`). Read it before filing anything there. People from private life go to `wiki/life/people/`, never `wiki/entities/` (that is the work org map) — even when the mode router says `entity`.
+- If `wiki/life/` does not exist, the layer is off: never create it and file nothing personal. It is switched on only by the user, with `bash bin/setup-life.sh`.
+
 ## Syncing
 
 Update machinery from the remote with `bash bin/sync.sh` (or `/sync`) — never plain `git pull`. It snapshots local state, rebases, auto-resolves conflicts (local wins for wiki content, upstream wins for machinery), and never pushes.
