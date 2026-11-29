@@ -5,6 +5,8 @@ filters:
 formulas:
   age_days: (now() - file.mtime).days
 properties:
+  title:
+    displayName: Name
   project:
     displayName: Project
   type:
@@ -102,6 +104,7 @@ views:
         - type == "project"
         - status == "active"
     order:
+      - title
       - file.name
       - deadline
       - updated
