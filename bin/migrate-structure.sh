@@ -130,7 +130,7 @@ fi
 # ---- 2. ordered migration scripts --------------------------------------------
 for f in $PLAN_SCRIPTS; do
   echo "run: $f"
-  bash "$f" || rollback "migration script $f exited non-zero"
+  MIGRATE_STRUCTURE=1 bash "$f" || rollback "migration script $f exited non-zero"
 done
 
 # ---- 3. ensure every canonical folder exists ---------------------------------

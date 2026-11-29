@@ -24,7 +24,7 @@ related: []
 
 | Project | Purpose | Where |
 |---|---|---|
-| [[Project Name]] | (what it does there) | (repo/module/service) |
+| [[{{project-title}}]] | (what it does there) | (repo/module/service) |
 
 (One row per project. Keep in sync with each project's `stack:` list.)
 

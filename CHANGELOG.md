@@ -25,10 +25,14 @@ then `--apply`). To see exactly which notes and links will change first:
   `archives/`) after its `title:` with `git mv` and rewrites the links to it:
   bare `[[_project]]` (resolved to the project folder the linking note is in),
   aliases, headings, embeds, path links, the technology table's
-  `[[_project\|<slug>]]`, and full paths in `.md`/`.base`/`.canvas` files. A
+  `[[_project\|<slug>]]`, and full paths in `.base`/`.canvas` files (plain-text
+  paths in notes are reported, not rewritten). A
   note whose title is missing, has characters not allowed in a note name, or
-  is already taken by another note is kept and reported; so is a bare link
-  outside any project that can't be resolved.
+  is already taken by another note anywhere in the vault is kept and reported;
+  so is a link it can't resolve. Links match case-insensitively, as Obsidian
+  resolves them; markdown links are resolved relative to the note. The script
+  only applies through `migrate-structure.sh` (snapshot + rollback); run
+  directly it only previews. Fixture test: `bash scripts/test_migration_014.sh`.
 
 ### Added
 - **Access and infrastructure note** guidance in `engineering-conventions.md`:

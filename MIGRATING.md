@@ -82,7 +82,7 @@ bash bin/setup-vault.sh                  # refresh Obsidian graph + machinery-hi
 ```
 
 After step 3, `mode.json` is already `engineering` and the structure marker is
-absent, so migrate runs the full v1→v13 chain. No `setup-mode` needed.
+absent, so migrate runs the full v1→v14 chain. No `setup-mode` needed.
 
 ### Caveats
 - The above is fully safe **if your local commits are all `wiki/` notes**. If
