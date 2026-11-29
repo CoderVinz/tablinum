@@ -32,7 +32,7 @@ if (!DRY && process.env.MIGRATE_STRUCTURE !== "1") {
   process.exit(1);
 }
 const BAD = /[\\/:*?"<>|#^\[\]]/;
-const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
+const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
 const MOC = /^wiki\/(projects\/[^/]+|archives\/[^/]+\/[^/]+)\/_project\.md$/;
 
 function walk(d, out = []) {
@@ -113,7 +113,7 @@ function resolveMd(prefix, file) { // markdown link [x](<prefix>_project.md)
 
 // ---- compute every edit in memory (old paths), apply only after ------------
 const LINK = /(!?)\[\[([^\]|#^\n]*?)(\\?)((?:#[^\]|\\\n]*)?)((?:\\*\|[^\]\n]*)?)\]\]/g;
-const MDLINK = /\]\(([^)\s]*?)_project\.md(#[^)\s]*)?\)/gi;
+const MDLINK = /\]\((<?)([^)>\n]*?)_project\.md(#[^)>\n]*)?(>?)\)/gi; // [x](path) or [x](<path with spaces>)
 const reports = [], writes = [];
 for (const f of walk("wiki").filter(f => /\.(md|base|canvas)$/.test(f))) {
   const src = fs.readFileSync(f, "utf8");
@@ -123,10 +123,12 @@ for (const f of walk("wiki").filter(f => /\.(md|base|canvas)$/.test(f))) {
     return r === null ? m : `${bang}[[${r}${esc}${head}${alias}]]`;
   });
   if (f.endsWith(".md"))
-    out = out.replace(MDLINK, (m, prefix, hash) => {
+    out = out.replace(MDLINK, (m, lt, prefix, hash, gt) => {
+      if (!lt !== !gt) return m; // unbalanced <...>, not a link we understand
       const r = resolveMd(prefix, f);
       if (r === undefined) { reports.push(`markdown link left as is — ${f}: ${m}`); return m; }
-      return r === null ? m : `](${prefix}${encodeURI(r)}.md${hash || ""})`;
+      if (r === null) return m;
+      return lt ? `](<${prefix}${r}.md${hash || ""}>)` : `](${prefix}${encodeURI(r)}.md${hash || ""})`;
     });
   else {
     for (const p of plan)

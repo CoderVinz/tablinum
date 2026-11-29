@@ -15,6 +15,10 @@ mk wiki/projects/billing/_project.md $'---\ntype: project\ntitle: "Billing API"\
 mk wiki/projects/billing/bugs/b1.md $'---\nrelated:\n  - "[[_project]]"\n---\n[[_project]] [[_Project|home]] ![[_project#Goals]] [rel](../_project.md#Goals) [[projects/Billing/_project]]'
 mk wiki/projects/auth/_project.md $'---\ntitle: "Auth: SSO"\n---'
 mk wiki/projects/auth/notes/n.md '[[_project]]'
+mk wiki/projects/connotes/_project.md $'---
+title: Con.Notes
+---'
+mk wiki/projects/billing/notes/ang.md '[a](<../_project.md#Goals>) [b](<../../billing/_project.md>)'
 mk wiki/projects/design/_project.md $'---\ntitle: Design\n---'
 mk _templates/design.md 'template'
 mk wiki/projects/long/_project.md "---"$'\n'"title: $(printf 'a%.0s' $(seq 1 210))"$'\n'"---"
@@ -46,6 +50,8 @@ for k in auth design long; do [ -f "wiki/projects/$k/_project.md" ] || fail "$k 
 has wiki/projects/billing/bugs/b1.md '- "[[Billing API]]"'
 has wiki/projects/billing/bugs/b1.md '[[Billing API]] [[Billing API|home]] ![[Billing API#Goals]] [rel](../Billing%20API.md#Goals) [[projects/Billing/Billing API]]'
 has wiki/projects/auth/notes/n.md '[[_project]]'
+has wiki/projects/billing/notes/ang.md '[a](<../Billing API.md#Goals>) [b](<../../billing/Billing API.md>)'
+[ -f wiki/projects/connotes/_project.md ] || fail "Con.Notes should be kept"
 has wiki/technologies/postgres.md '[[Billing API\|billing]] | [[Old Thing\|old]]'
 has wiki/hot.md '[[projects/billing/Billing API|B]] [[projects/auth/_project]] [[_project]] [md](projects/billing/Billing%20API.md#x)'
 has wiki/canvases/c.canvas 'wiki/projects/billing/Billing API.md'

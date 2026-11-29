@@ -5,7 +5,8 @@
 # Policy:
 #   - forward-only, idempotent: re-running when already current is a no-op.
 #   - loss-proof: snapshots to a commit first; aborts + hard-resets if the
-#     markdown page count drops or new dead links appear.
+#     markdown page count drops. Dead links are not checked here: run
+#     /wiki-lint afterwards (migration scripts report links they leave).
 #   - never pushes. Work content stays local.
 #
 # Usage:
