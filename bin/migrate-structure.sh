@@ -52,7 +52,7 @@ PLAN_SCRIPTS=""
 if [ -d bin/migrations ]; then
   for f in bin/migrations/[0-9]*.sh; do
     [ -e "$f" ] || continue
-    n=$(basename "$f" | sed 's/^0*\([0-9]\+\).*/\1/')
+    n=$(basename "$f" | sed 's/^0*\([0-9][0-9]*\).*/\1/')
     [ -z "$n" ] && continue
     if [ "$n" -gt "$LOCAL" ] && [ "$n" -le "$TARGET" ]; then
       PLAN_SCRIPTS="$PLAN_SCRIPTS $f"

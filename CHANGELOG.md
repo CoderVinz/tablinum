@@ -62,6 +62,12 @@ then `--apply`). To see exactly which notes and links will change first:
   (every MOC file is `_project.md`, so `file.name` alone read "_project").
 
 ### Fixed
+- **Migration scripts skipped on macOS.** `bin/migrate-structure.sh` read the
+  number of each `bin/migrations/NNN-*.sh` with `sed 's/^0*\([0-9]\+\).*/\1/'`;
+  BSD sed has no `\+` in basic regexes, so the whole file name came back,
+  `[ "$n" -gt ... ]` failed with "integer expression expected" and every
+  numbered migration (including 014) was left out of the plan. Now uses the
+  portable `[0-9][0-9]*`.
 - **Scripts shipped non-executable.** Every script under `bin/` and `scripts/`
   was mode 644, so the `[ -x ... ]` feature checks in skills were always false
   on native Linux/macOS clones: tiling lint and address allocation
