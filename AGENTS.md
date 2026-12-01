@@ -86,3 +86,7 @@ If the vault has `wiki/operations/Access and infrastructure.md`, read it before 
 ## Syncing
 
 Update machinery from the remote with `bash bin/sync.sh` (or `/sync`) — never plain `git pull`. It snapshots local state, rebases, auto-resolves conflicts (local wins for wiki content, upstream wins for machinery), and never pushes.
+
+## Safe wiki writes (MCP)
+
+If the `tablinum-wiki` MCP tools are available (`wiki_write`, `wiki_edit`, `wiki_log`, `wiki_hash`; server in `mcp/tablinum-wiki/`), use them for every write to `wiki/` instead of the manual lock procedure. They take the page lock, enforce the frontmatter contract, refuse text that matches known secret patterns, allocate the page address and write atomically: `wiki_write` creates or replaces a whole page (replace with the hash from `wiki_hash`), `wiki_edit` changes an exact unique passage, and `wiki_log` adds an entry at the top of `wiki/log.md`. A refusal means fixing the content, never writing the file directly. Without the tools, take the page lock by hand as the write skills describe (`bash scripts/wiki-lock.sh acquire <path>`, then `release`).

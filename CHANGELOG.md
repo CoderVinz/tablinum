@@ -35,6 +35,12 @@ then `--apply`). To see exactly which notes and links will change first:
   directly it only previews. Fixture test: `bash scripts/test_migration_014.sh`.
 
 ### Added
+- `tablinum-wiki` MCP server (`mcp/tablinum-wiki/`, opt-in): tools `wiki_write`, `wiki_edit`, `wiki_log` and `wiki_hash` that write vault pages under the page lock.
+- Checks in the server: frontmatter contract (`type`, `title`, `created`, `updated`, plus `project`/`status` for engineering types), refusal of text that matches known secret patterns (keys, tokens, password/token assignments whose value mixes letters and digits and is at least 8 characters long, credentials in URLs), optional local regex rules, path and symlink safety, atomic writes, and unresolved wikilinks reported as warnings.
+- Tests: `python3 -I mcp/tablinum-wiki/test_wikitools.py` (standard library only; the `mcp` dependency is needed only by `server.py`).
+- Write skills (`wiki-ingest`, `save`, `autoresearch`, `wiki-fold`) now prefer the `tablinum-wiki` tools when they are available, and keep the manual lock procedure otherwise.
+- `session-close` skill: closes a work session (log, hot cache, lock check, commit) using the MCP tools when present.
+- `privacy-rules` skill: rules for secrets, personal data in the vault, and shared or public repositories.
 - **Optional personal-network layer** (proposed in PR #1), off by default:
   templates `life-person`, `life-group`, `life-event`, `life-place`, the
   `life-network.base` dashboard and `wiki/meta/personal-network-conventions.md`
