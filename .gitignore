@@ -145,3 +145,5 @@ _attachments/
 # Optional personal-network dashboard (schema/query only; no source data)
 !wiki/meta/life-network.base
 !.vault-meta/mode.json
+# tablinum-wiki MCP atomic-write temp files (left behind only if a write crashes)
+.wiki-*.tmp

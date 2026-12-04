@@ -31,14 +31,15 @@ import wikitools  # noqa: E402
 INSTRUCTIONS = """Use these tools for every write to a tablinum vault's wiki/ instead of editing files directly:
 they take the page lock, enforce the frontmatter contract, refuse text that matches known secret patterns (a heuristic, not a guarantee) and allocate the page address.
 - New page: wiki_write(mode="create") with the full page, frontmatter first (type, title; project and
-  status for engineering notes). created/updated/address are filled in.
+  status for engineering notes). created/updated/address are filled in. wiki/life/ only if it exists.
 - Change a page: read it, call wiki_hash, then wiki_write(mode="replace", base_hash=...) with the whole
   new page. If it refuses because the page changed, read it again and merge.
 - Small change to an existing page: wiki_edit(path, old_text, new_text) with an exact, unique passage.
 - Log: wiki_log(type, title, bullets). Never edit wiki/log.md by hand.
 - On a refusal, fix the content (e.g. replace a secret with the password-manager item name); never work
   around it by writing the file directly. Warnings (unresolved wikilinks, odd status) are not errors.
-- These tools do not commit; the vault's hooks or the user do."""
+- These tools do not commit, and the vault's auto-commit hook does not see MCP writes (it fires on the
+  client's own file tools only): commit them at session close (skill session-close) or ask the user."""
 
 mcp = FastMCP("tablinum-wiki", instructions=INSTRUCTIONS)
 
@@ -66,7 +67,7 @@ def wiki_write(path: str, content: str, mode: str = "create", base_hash: str = "
     content: the whole page, starting with YAML frontmatter (type, title, and project/status for
       engineering notes). `created`, `updated` and `address` are filled in for you.
     mode: "create" (fails if the page exists) or "replace" (fails if it does not).
-    base_hash: for replace, the hash from wiki_hash/a previous write; refuses if the page changed since.
+    base_hash: required for replace: the hash from wiki_hash/a previous write; refuses if the page changed since.
     dry_run: validate only; the page is not written (the page lock is still taken briefly).
     Refuses text that looks like a secret (keys, tokens, passwords with a value): keep only the name
     of the password-manager item. wiki/log.md is not writable here; use wiki_log.

@@ -17,6 +17,8 @@ from pathlib import Path
 
 LOCK_RETRIES = 6
 LOCK_WAIT_SECONDS = 0.7
+_UMASK = os.umask(0)  # read once at import (single-threaded); restored on the next line
+os.umask(_UMASK)
 
 # type -> allowed status values (from wiki/meta/engineering-conventions.md)
 STATUS_BY_TYPE = {
@@ -77,6 +79,14 @@ def _resolve_page(vault: Path, rel: str) -> tuple[Path, str]:
     if not rel.endswith(".md"):
         raise WikiError("only Markdown pages (.md) can be written")
     wiki = (vault / "wiki").resolve()
+    first = rel.split("/", 1)[0]
+    if first.lower().rstrip(". ") == "life":
+        # exact spelling only: Life/ or life./ would escape the case-sensitive exclusions
+        # (pre-push guard, tiling, contextual prefixing) or alias wiki/life on Windows
+        if first != "life":
+            raise WikiError("the personal layer lives in wiki/life/ (exact spelling)")
+        if not (wiki / "life").is_dir():
+            raise WikiError("wiki/life/ (personal layer) is off; only the user switches it on, with bash bin/setup-life.sh")
     target = (wiki / rel)
     # resolve the deepest existing parent to catch symlink escapes
     probe = target
@@ -151,8 +161,9 @@ def assemble(lines: list[str], body: str) -> str:
 
 # --------------------------------------------------------------- checks ----
 
-def secret_findings(text: str, vault: Path | None = None) -> list[str]:
-    found = [name for name, pat in SECRET_PATTERNS.items() if pat.search(text)]
+def secret_hits(text: str, vault: Path | None = None) -> set[tuple[str, str]]:
+    """(rule name, matched text) pairs, so an edit can be judged on what it adds."""
+    hits = {(name, m.group(0)) for name, pat in SECRET_PATTERNS.items() for m in pat.finditer(text)}
     if vault:
         pf = vault / PRIVACY_FILE
         if pf.is_file():
@@ -161,11 +172,14 @@ def secret_findings(text: str, vault: Path | None = None) -> list[str]:
                 if not raw or raw.startswith("#"):
                     continue
                 try:
-                    if re.search(raw, text):
-                        found.append(f"local privacy rule {n}")
+                    hits |= {(f"local privacy rule {n}", m.group(0)) for m in re.finditer(raw, text)}
                 except re.error:
-                    found.append(f"local privacy rule {n} is not a valid regex")
-    return found
+                    hits.add((f"local privacy rule {n} is not a valid regex", ""))
+    return hits
+
+
+def secret_findings(text: str, vault: Path | None = None) -> list[str]:
+    return sorted({name for name, _ in secret_hits(text, vault)})
 
 
 def validate_frontmatter(fm: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -210,10 +224,14 @@ def _sha(text: str) -> str:
 
 def _atomic_write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    # keep the page's mode; new pages get 0666 & ~umask like any editor (mkstemp would leave 0600)
+    mode = (path.stat().st_mode & 0o777) if path.exists() else (0o666 & ~_UMASK)
     fd, tmp = tempfile.mkstemp(prefix=".wiki-", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
+        with contextlib.suppress(OSError):  # cosmetic; some filesystems refuse it
+            os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
         with contextlib.suppress(OSError):
@@ -269,7 +287,10 @@ def write_page(vault: Path, path: str, content: str, mode: str = "create", base_
         if mode == "replace":
             if not exists:
                 raise WikiError(f"{vault_rel} does not exist; use mode='create'")
-            if base_hash and base_hash != _sha(old_text):
+            if not base_hash:
+                raise WikiError(f"replacing {vault_rel} needs base_hash (call wiki_hash after reading it), "
+                                "so changes made meanwhile are not overwritten")
+            if base_hash != _sha(old_text):
                 raise WikiError(f"{vault_rel} changed since you read it (hash {_sha(old_text)}); read it again and merge")
         old_fm = fm_keys(split_frontmatter(old_text)[0] or []) if exists else {}
         fm = fm_keys(lines)
@@ -331,9 +352,11 @@ def add_log_entry(vault: Path, entry_type: str, title: str, bullets: list[str] |
             raise WikiError("wiki/log.md not found")
         text = target.read_text(encoding="utf-8")
         m = re.search(r"^## \[\d{4}-\d{2}-\d{2}\]", text, re.M)
-        if not m:
-            raise WikiError("could not find the first log entry; refusing to guess where to insert")
-        new = text[:m.start()] + entry + text[m.start():]
+        if m:
+            new = text[:m.start()] + entry + text[m.start():]
+        else:  # fresh vault: the template holds a placeholder comment, or nothing after the header
+            ph = re.search(r"^<!--\s*No entries yet.*?-->\n?", text, re.M | re.S)
+            new = (text[:ph.start()] + entry + text[ph.end():]) if ph else text.rstrip("\n") + "\n\n" + entry
         lines, body = split_frontmatter(new)
         if lines is not None:
             lines = set_key(lines, "updated", day)
@@ -365,12 +388,23 @@ def edit_page(vault: Path, path: str, old: str, new: str, replace_all: bool = Fa
             raise WikiError("old text not found (it must match exactly, including spaces and line breaks)")
         if n > 1 and not replace_all:
             raise WikiError(f"old text occurs {n} times; add surrounding context or set replace_all")
+        before_lines = split_frontmatter(text)[0]
+        before_hits = secret_hits(text, vault)
         text = text.replace(old, new) if replace_all else text.replace(old, new, 1)
+        added = sorted({name for name, _ in secret_hits(text, vault) - before_hits})
+        if added:
+            raise WikiError("refused, the edited page would contain: " + ", ".join(added)
+                            + ". Keep only the name of the password-manager item.")
         lines, body = split_frontmatter(text)
         if lines is None:
             raise WikiError("the edit would break the frontmatter block")
         lines = set_key(lines, "updated", _today(today))
         errors, warnings = validate_frontmatter(fm_keys(lines))
+        # pages that predate the contract (hot.md, index.md, hub pages lack `created`) stay editable:
+        # refuse only what this edit breaks, report what was already missing
+        before = set(validate_frontmatter(fm_keys(before_lines))[0]) if before_lines is not None else set()
+        warnings += [f"already on the page: {e}" for e in errors if e in before]
+        errors = [e for e in errors if e not in before]
         if errors:
             raise WikiError("; ".join(errors))
         text = assemble(lines, body)

@@ -187,6 +187,63 @@ class WikiToolsTest(unittest.TestCase):
         r = self.write()
         self.assertEqual(w.read_hash(self.v, "projects/demo/decisions/use-x.md")["hash"], r["hash"])
 
+    def test_replace_requires_base_hash(self):
+        self.write()
+        with self.assertRaises(w.WikiError) as cm:
+            self.write(mode="replace")
+        self.assertIn("base_hash", str(cm.exception))
+
+    def test_life_only_when_switched_on(self):
+        page = "---\ntype: friend\ntitle: Somebody\n---\n\n# Somebody\n"
+        for p in ("life/people/somebody.md", "Life/people/somebody.md"):
+            with self.assertRaises(w.WikiError, msg=p):
+                self.write(path=p, content=page)
+        self.assertFalse((self.v / "wiki/life").exists())
+        (self.v / "wiki/life/people").mkdir(parents=True)
+        self.assertTrue(self.write(path="life/people/somebody.md", content=page)["written"])
+        # spelling variants stay refused even when the layer is on (they'd escape the exclusions)
+        for p in ("Life/people/other.md", "LIFE/x.md", "life./x.md", "life /x.md"):
+            with self.assertRaises(w.WikiError, msg=p):
+                self.write(path=p, content=page)
+
+    def test_edit_page_that_predates_the_contract(self):
+        # hot.md, index.md and hub pages ship without `created`
+        (self.v / "wiki/hot.md").write_text("---\ntype: meta\ntitle: Hot Cache\nupdated: 2026-01-01\n---\n\n# Hot\n\nOld line.\n")
+        r = w.edit_page(self.v, "hot.md", "Old line.", "New line.", today="2026-12-09")
+        text = (self.v / "wiki/hot.md").read_text()
+        self.assertIn("New line.", text)
+        self.assertIn("updated: 2026-12-09", text)
+        self.assertTrue(any("created" in x for x in r["warnings"]))
+        with self.assertRaises(w.WikiError):  # breaking what was valid is still refused
+            w.edit_page(self.v, "hot.md", 'title: Hot Cache\n', "")
+
+    @unittest.skipIf(os.name == "nt", "POSIX permissions")
+    def test_written_pages_are_not_private_to_the_writer(self):
+        self.write()
+        mode = (self.v / "wiki/projects/demo/decisions/use-x.md").stat().st_mode & 0o777
+        self.assertEqual(mode, 0o666 & ~w._UMASK)
+
+    def test_log_on_fresh_vault_template(self):
+        shipped = REPO / "wiki" / "log.md"  # holds only a placeholder comment, no entry yet
+        shutil.copy(shipped, self.v / "wiki" / "log.md")
+        w.add_log_entry(self.v, "setup", "First entry", ["one"], today="2026-12-01")
+        text = (self.v / "wiki/log.md").read_text()
+        self.assertIn("## [2026-12-01] setup | First entry\n- one\n", text)
+        self.assertNotIn("No entries yet", text)
+        w.add_log_entry(self.v, "fix", "Second", today="2026-12-02")
+        text = (self.v / "wiki/log.md").read_text()
+        self.assertLess(text.index("Second"), text.index("First entry"))
+
+    def test_edit_cannot_complete_a_secret_next_to_existing_text(self):
+        self.write(content=PAGE + "\npassword: see manager\n")
+        p = "projects/demo/decisions/use-x.md"
+        with self.assertRaises(w.WikiError):
+            w.edit_page(self.v, p, "see manager", "Abcdef123456")
+        # a page that already holds a match stays editable elsewhere
+        (self.v / "wiki" / p).write_text((self.v / "wiki" / p).read_text() + "token=abc12345XYZ99\n")
+        self.assertEqual(w.edit_page(self.v, p, "Use X", "Use Z", replace_all=True)["replacements"], 2)
+
+
 
 if __name__ == "__main__":
     unittest.main()
