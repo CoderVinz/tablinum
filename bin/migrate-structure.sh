@@ -52,8 +52,9 @@ PLAN_SCRIPTS=""
 if [ -d bin/migrations ]; then
   for f in bin/migrations/[0-9]*.sh; do
     [ -e "$f" ] || continue
-    n=$(basename "$f" | sed 's/^0*\([0-9]\+\).*/\1/')
-    [ -z "$n" ] && continue
+    num=$(basename "$f"); num=${num%%-*}          # "014-name.sh" -> "014" (no GNU sed)
+    case "$num" in ''|*[!0-9]*) continue ;; esac
+    n=$((10#$num))
     if [ "$n" -gt "$LOCAL" ] && [ "$n" -le "$TARGET" ]; then
       PLAN_SCRIPTS="$PLAN_SCRIPTS $f"
     fi
@@ -119,7 +120,7 @@ if [ -n "$PLAN_RENAMES" ]; then
     done
     # rewrite path-style references to the old folder across wiki/ and bases
     grep -rl "$from" wiki --include='*.md' --include='*.base' 2>/dev/null | while IFS= read -r f; do
-      sed -i "s#$from#$to#g" "$f"
+      sed -i.bak "s#$from#$to#g" "$f" && rm -f "$f.bak"   # -i.bak: GNU and BSD sed
     done
     # drop the now-empty source tree (only if empty)
     find "$from" -type d -empty -delete 2>/dev/null || true

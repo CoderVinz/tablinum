@@ -36,7 +36,9 @@ for pair in "concepts:Concepts" "entities:Entities" "sources:Sources"; do
   dir="${pair%%:*}"; name="${pair##*:}"
   grep -rl "\[\[$dir/_index" wiki --include='*.md' 2>/dev/null | while IFS= read -r f; do
     echo "  relink [[$dir/_index]] -> [[$name Index]] in $f"
-    sed -i "s#\[\[$dir/_index\(|[^]]*\)\?\]\]#[[$name Index]]#g" "$f"
+    # two plain patterns instead of GNU-only \? ; -i.bak works on GNU and BSD sed
+    sed -i.bak -e "s#\[\[$dir/_index\]\]#[[$name Index]]#g" \
+               -e "s#\[\[$dir/_index|[^]]*\]\]#[[$name Index]]#g" "$f" && rm -f "$f.bak"
   done
 done
 

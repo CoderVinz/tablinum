@@ -62,6 +62,15 @@ then `--apply`). To see exactly which notes and links will change first:
   (every MOC file is `_project.md`, so `file.name` alone read "_project").
 
 ### Fixed
+- **Migrations skipped on macOS** (reported by bartolomeo902).
+  `bin/migrate-structure.sh` extracted the migration number with GNU-only sed
+  (`\+`); BSD sed returned the whole file name, the numbered migrations dropped
+  out of the plan, and `--apply` still bumped the structure marker, so they
+  never ran later. The number is now parsed in plain bash. The folder-rename
+  step and migration 001 also used GNU-only `sed -i` / `\?`; both are now
+  portable. **If you applied v14 on macOS before this fix** and still have
+  `_project.md` notes: `echo 13 > .vault-meta/structure-version`, then
+  `/migrate` again.
 - **Scripts shipped non-executable.** Every script under `bin/` and `scripts/`
   was mode 644, so the `[ -x ... ]` feature checks in skills were always false
   on native Linux/macOS clones: tiling lint and address allocation
