@@ -25,7 +25,7 @@ Sessions append. Distill compacts. The wiki stays fast to load and true to now.
 
 - Monthly (per the global CLAUDE.md pointer), or
 - After 3+ sessions land on the same topic, or
-- When `wiki/hot.md` exceeds its cap (~6 sections / ~80 lines), or
+- When `wiki/hot.md` exceeds its cap (~6 sections / ~80 lines; with topic cards: router ~40 lines, card ~7 KB), or
 - When an evergreen page is contradicted by newer session notes.
 
 ---
@@ -56,6 +56,11 @@ Sessions append. Distill compacts. The wiki stays fast to load and true to now.
    ~80 lines. Evict the oldest resolved section — move any facts not already in its
    detail note into that note, then leave a single line under "Evicted". Refresh
    "Last Updated".
+   With topic cards (a `wiki/hot/` folder, see `docs/hot-cache-topics.md`): keep
+   `wiki/hot.md` a router under ~40 lines (one line per topic, linking to its card)
+   and each card under ~7 KB; move entries older than ~60 days that are not open to
+   `wiki/archives/<year>/hot-archive/hot-archive-<topic>.md` (verbatim; searchable,
+   not read by default).
 7. **Regenerate the index**: from the vault root run `node build-index.mjs`.
 8. **Log** at the TOP of `wiki/log.md`:
    ```

@@ -105,7 +105,7 @@ The mode router (`python3 scripts/wiki-mode.py route session "<topic>"`) applies
    - Location: wiki/[folder]/Note Title.md
    - From: conversation on [brief topic description]
    ```
-9. **Update** `wiki/hot.md` to reflect the new addition.
+9. **Update** the hot cache to reflect the new addition (the matching card `wiki/hot/<topic>.md` if the vault has a `wiki/hot/` folder, otherwise `wiki/hot.md`).
 10. **Confirm**: "Saved as [[Note Title]] in wiki/[folder]/."
 
 ---

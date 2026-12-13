@@ -242,7 +242,7 @@ sources:
    - Synthesis: [[Research: Topic]]
    - Key finding: [one sentence]
    ```
-3. Update `wiki/hot.md` with the research summary
+3. Update the hot cache with the research summary (the matching card `wiki/hot/<topic>.md` if the vault has a `wiki/hot/` folder, otherwise `wiki/hot.md`)
 
 ---
 

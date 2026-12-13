@@ -180,7 +180,7 @@ Steps:
 6. **Update** relevant domain page(s) and their `<Folder> Index.md` sub-indexes.
 7. **Update** `wiki/meta/overview.md` if the big picture changed.
 8. **Update** `wiki/index.md`. Add entries for all new pages.
-9. **Update** `wiki/hot.md` with this ingest's context.
+9. **Update** the hot cache with this ingest's context (the matching card `wiki/hot/<topic>.md` if the vault has a `wiki/hot/` folder, otherwise `wiki/hot.md`).
 10. **Append** to `wiki/log.md` (new entries at the TOP):
     ```markdown
     ## [YYYY-MM-DD] ingest | Source Title
@@ -214,7 +214,7 @@ Batch ingest is less interactive. For 30+ sources, expect significant processing
 
 Token budget matters. Follow these rules during ingest:
 
-- Read `wiki/hot.md` first. If it contains the relevant context, don't re-read full pages.
+- Read `wiki/hot.md` first (with topic cards, also the matching `wiki/hot/<topic>.md`). If it contains the relevant context, don't re-read full pages.
 - Read `wiki/index.md` to find existing pages before creating new ones.
 - Read only 3-5 existing pages per ingest. If you need 10+, you are reading too broadly.
 - Use PATCH for surgical edits. Never re-read an entire file just to update one field.

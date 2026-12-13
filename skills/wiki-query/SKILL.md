@@ -56,7 +56,7 @@ Three depths. Choose based on the question complexity.
 
 Use when the answer is likely in the hot cache or index summary.
 
-1. Read `wiki/hot.md`. If it answers the question, respond immediately.
+1. Read `wiki/hot.md` (with topic cards, open only the matching `wiki/hot/<topic>.md`). If it answers the question, respond immediately.
 2. If not, read `wiki/index.md`. Scan descriptions for the answer.
 3. If found in index summary, respond and do not open any pages.
 4. If not found, say "Not in quick cache. Run as standard query?"
@@ -67,7 +67,7 @@ Do not open individual wiki pages in quick mode.
 
 ## Standard Query Workflow
 
-1. **Read** `wiki/hot.md` first. It may already have the answer or directly relevant context.
+1. **Read** `wiki/hot.md` (with topic cards, open only the matching `wiki/hot/<topic>.md`) first. It may already have the answer or directly relevant context.
 2. **Read** `wiki/index.md` to find the most relevant pages (scan for titles and descriptions).
 3. **Read** those pages. Follow wikilinks to depth-2 for key entities. No deeper.
 4. **Synthesize** the answer in chat. Cite sources with wikilinks: `(Source: [[Page Name]])`.
@@ -80,7 +80,7 @@ Do not open individual wiki pages in quick mode.
 
 Use for synthesis questions, comparisons, or "tell me everything about X."
 
-1. Read `wiki/hot.md` and `wiki/index.md`.
+1. Read `wiki/hot.md` (with topic cards, open only the matching `wiki/hot/<topic>.md`) and `wiki/index.md`.
 2. Identify all relevant sections (concepts, entities, sources).
 3. Read every relevant page. No skipping.
 4. If wiki coverage is thin, offer to supplement with web search.
