@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Optional pre-commit hook: refuse a commit that leaves plaintext in a page that must be encrypted
+# (paths listed in .vault-meta/private-paths.txt). Does nothing unless the vault uses encrypted pages.
+# Install:  ln -sf ../../bin/hooks/pre-commit .git/hooks/pre-commit   (see docs/encrypted-pages.md)
+cd "$(git rev-parse --show-toplevel)" || exit 1
+[ -f scripts/wiki-private.sh ] && [ -f .vault-meta/private-paths.txt ] || exit 0
+exec bash scripts/wiki-private.sh check --staged

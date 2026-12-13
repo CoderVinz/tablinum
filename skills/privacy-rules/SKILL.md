@@ -30,3 +30,5 @@ description: Privacy rules for an agent working on a tablinum vault. Use before 
 
 - Never put the user's name, e-mail, project or personal data into requests to outside services (headers, URLs, payloads, User-Agent) without explicit consent.
 - Do not send personal notes to free models or services that keep or train on data.
+
+- **Encrypted pages** (`encrypted: true`, content in `<page>.md.age`, see `docs/encrypted-pages.md`): treat as read-only unless the user asks; read with `bash scripts/wiki-private.sh show`, edit only with `edit-start` / `edit-end`; never copy their content into other pages, logs, hot cards, commit messages or messages to external services.
