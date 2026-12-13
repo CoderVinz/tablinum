@@ -1,0 +1,8 @@
+{
+  "name": "tablinum-search",
+  "private": true,
+  "description": "Pinned install of obsidian-hybrid-search for bin/setup-search.sh",
+  "dependencies": {
+    "obsidian-hybrid-search": "0.17.10"
+  }
+}

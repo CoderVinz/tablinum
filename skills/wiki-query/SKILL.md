@@ -40,6 +40,10 @@ Full spec: [`skills/wiki-retrieve/SKILL.md`](../wiki-retrieve/SKILL.md). Setup: 
 
 ---
 
+## Search tool (optional)
+
+If a hybrid search tool is configured (MCP `wiki-search`, set up with `bin/setup-search.sh`, see `docs/hybrid-search.md`), use it before opening whole pages in Standard and Deep mode: one broad query, `limit` 3-5, a short `snippet_length`, then open the best result. One reformulation at most; for exact strings use `grep` first. Without the tool, nothing changes: use `wiki-retrieve` when provisioned, otherwise the paths below.
+
 ## Query Modes
 
 Three depths. Choose based on the question complexity.
