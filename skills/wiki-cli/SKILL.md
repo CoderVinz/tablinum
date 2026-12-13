@@ -1,6 +1,6 @@
 ---
 name: wiki-cli
-description: "Default vault-mutation transport for tablinum v1.7+. Wraps the Obsidian CLI (Obsidian 1.12+) as the preferred way to read, write, search, and modify vault notes from Claude — no MCP server, no REST API plugin, no TLS workarounds. Falls back to direct filesystem Read/Write/Edit when the CLI is unavailable. Triggers on: wiki-cli, obsidian cli, obsidian read, obsidian write, obsidian search, daily note, obsidian create, obsidian append, vault transport, which transport, transport detection, obsidian command line."
+description: "Default vault-mutation transport for tablinum v1.7+. Triggers on: wiki-cli, obsidian cli, obsidian read, obsidian write, obsidian search, daily note, obsidian create, obsidian append, vault transport, which transport, transport detection, obsidian command line."
 allowed-tools: Read Bash
 ---
 
@@ -11,7 +11,6 @@ tablinum v1.7+ standardizes on the **Obsidian CLI** (shipped with Obsidian 1.12)
 **Substrate preference (v1.7+)**: This skill is a self-contained fallback. **Prefer `kepano/obsidian-skills`** (by Steph Ango, Obsidian CEO) as the authoritative substrate — its `obsidian-cli` skill is the canonical CLI reference for any Agent-Skills runtime. If you see an `obsidian-cli` skill available without the `tablinum:` namespace, that is kepano's version: use it. The recipes below are provided so tablinum remains functional when kepano's marketplace is not installed. Install kepano: `claude plugin marketplace add kepano/obsidian-skills`.
 
 ---
-
 ## Why CLI over MCP
 
 | Concern | MCP (Options A/B) | Obsidian CLI |
@@ -26,7 +25,6 @@ tablinum v1.7+ standardizes on the **Obsidian CLI** (shipped with Obsidian 1.12)
 CLI loses to MCP on exactly one axis: it only works on machines where Obsidian itself is installed. For headless servers and mobile, fall through to the next transport in the chain.
 
 ---
-
 ## Detection
 
 At session start (or vault setup), run:
@@ -58,7 +56,6 @@ bash scripts/detect-transport.sh --force
 ```
 
 ---
-
 ## Recipes (CLI-first; fallback noted inline)
 
 Each recipe shows the CLI form first. If the CLI is unavailable per the detection snapshot, fall through to the noted fallback. Variable substitution: `$VAULT` is the absolute vault root; `$NOTE` is a vault-relative path like `wiki/concepts/Foo.md`.
@@ -141,7 +138,6 @@ obsidian-cli bookmarks "$VAULT"
 ```
 
 ---
-
 ## When CLI is NOT the right choice
 
 - **Mobile (iOS Share extension)**: filesystem write into `.raw/` is the only path; CLI is desktop-only.
@@ -151,28 +147,7 @@ obsidian-cli bookmarks "$VAULT"
 
 ---
 
-## Cross-reference
+## Reference files (read on demand)
 
-- Decision tree: [`wiki/meta/transport-fallback.md`](../../wiki/meta/transport-fallback.md)
-- Legacy MCP options (A/B/C/D): [`skills/wiki/references/mcp-setup.md`](../wiki/references/mcp-setup.md)
-- Concurrency policy (v1.7+): [`skills/wiki-ingest/SKILL.md`](../wiki-ingest/SKILL.md) §Concurrency
-- Detection script: [`scripts/detect-transport.sh`](../../scripts/detect-transport.sh)
-
----
-
-## How to think (10-principle mapping)
-
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Detect which Obsidian CLI binaries are installed; check if Obsidian app is running. Read `.vault-meta/transport.json` if it exists. |
-| 2 | OBSERVE (int) | Don't be biased toward filesystem fallback when CLI is actually available — verify auto-detection caught what's installed. |
-| 3 | LISTEN | If `manual_override: true` is set in transport.json, the user has spoken — preserve their `preferred` and `fallback_chain`. |
-| 4 | THINK | Compute the right fallback chain for this environment. CLI > MCP > filesystem; freshness check before recomputing. |
-| 5 | CONNECT (lat) | How does this transport choice affect every other skill's write? Six downstream skills depend on this snapshot. |
-| 6 | CONNECT (sys) | Schema stability of transport.json matters more than feature richness — consumers parse the JSON via simple shell idioms. |
-| 7 | FEEL | Error message when no transport works should tell the user EXACTLY what to do (install CLI, configure MCP, etc.). |
-| 8 | ACCEPT | Filesystem fallback is fine. Admit when CLI doesn't exist; don't fabricate a binary that isn't there. |
-| 9 | CREATE | Write transport.json atomically (temp + rename). Round-trip `manual_override` every cycle. |
-| 10 | GROW | As MCP support matures, auto-detection should cover the deferred tiers. Track that as v1.7.x scope. |
+- `references/cross-reference.md` — Cross-reference: read for links to related skills.
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

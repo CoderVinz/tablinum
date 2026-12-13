@@ -1,6 +1,6 @@
 ---
 name: wiki-fold
-description: "Rollup of wiki log entries into meta-pages. Reads the last 2^k entries from wiki/log.md, writes a structurally-idempotent fold page to wiki/folds/ that links back to children. Extractive summarization (no invention). Dry-run by default, stdout-only; commit mode writes and accepts that the PostToolUse hook auto-commits. Triggers on: fold the log, run a fold, run wiki-fold, log rollup, roll up log entries."
+description: "Rollup of wiki log entries into meta-pages. Triggers on: fold the log, run a fold, run wiki-fold, log rollup, roll up log entries."
 ---
 
 # wiki-fold: Extractive Log Rollup
@@ -10,7 +10,6 @@ Implements a bounded subset of Mechanism 1 from [[DragonScale Memory]]: flat fol
 A fold is **additive**: child log entries and their referenced pages are never modified, moved, or deleted. A fold is **extractive**: every outcome and theme in the output must be traceable to a specific child log entry. No invented facts, no synthesis beyond what the child entries support.
 
 ---
-
 ## Scope boundary (explicit)
 
 This skill does **not** implement:
@@ -26,7 +25,6 @@ It **does** implement:
 When referring to level in frontmatter, use `batch_exponent: k` (not `level: k`), because this skill does not produce hierarchical levels.
 
 ---
-
 ## Modes
 
 | Mode | Writes? | Invocation |
@@ -37,28 +35,6 @@ When referring to level in frontmatter, use `batch_exponent: k` (not `level: k`)
 **Why stdout-only in dry-run**: the repo's `hooks/hooks.json` PostToolUse hook fires on any `Write|Edit` and runs `git add wiki/ .raw/`. Writing to `/tmp` does not stage /tmp, but it still triggers the hook, which will commit *any pending wiki changes* under a generic message. Dry-run must leave zero residue. Bash stdout does not fire the hook.
 
 ---
-
-## Concurrency (v1.7+)
-
-The fold-page write in commit mode MUST be preceded by `wiki-lock acquire`:
-
-```bash
-FOLD_PATH="wiki/folds/${FOLD_ID}.md"
-bash scripts/wiki-lock.sh acquire "$FOLD_PATH" || {
-  echo "FAIL: another writer holds $FOLD_PATH; aborting fold."; exit 75
-}
-# … write the fold via Write/Edit (which fires the PostToolUse hook) …
-bash scripts/wiki-lock.sh release "$FOLD_PATH"
-```
-
-Fold pages are deterministically named (`fold-k{K}-from-{DATE}-to-{DATE}-n{COUNT}.md`), so two parallel folds with the same parameters target the same path. Without the lock, they could overwrite each other's outputs. The duplicate-detection check inside this skill (already documented below) handles the "fold already exists" case at the SKILL level; the lock handles the in-flight-write race at the OS level.
-
-Dry-run mode does not acquire a lock (no writes happen).
-
-See `skills/wiki-ingest/SKILL.md` §Concurrency for the full lock semantics.
-
----
-
 ## Deterministic fold ID
 
 Every fold has an ID derived from its inputs:
@@ -74,7 +50,6 @@ The filename in commit mode is `wiki/folds/{FOLD-ID}.md`. No date-of-creation in
 **Duplicate detection (required)**: before emitting any output, check if `wiki/folds/{FOLD-ID}.md` already exists. If so, report "Fold already exists at wiki/folds/{FOLD-ID}.md. Use --force to overwrite, or pick a different range." and stop. This is the no-op idempotency guarantee; byte-identical content is NOT guaranteed (LLM prose varies) but the filename and scope are.
 
 ---
-
 ## Parameters
 
 - `k` (default 4): batch exponent. Batch size = `2^k`. Typical values: k=3 (8), k=4 (16), k=5 (32).
@@ -85,7 +60,6 @@ The filename in commit mode is `wiki/folds/{FOLD-ID}.md`. No date-of-creation in
 If fewer than `2^k` log entries exist, report the shortfall and stop. Do not silently fold a partial batch.
 
 ---
-
 ## Procedure
 
 ### 1. Parse log entries
@@ -158,13 +132,11 @@ If any check fails, abort and report the specific failure.
 Three auto-commits result. The user sees three separate `wiki: auto-commit` entries in git log. This is expected; do not attempt to suppress the hook.
 
 ---
-
 ## Output schema
 
 See `references/fold-template.md` for the canonical frontmatter and body layout.
 
 ---
-
 ## Invariants
 
 1. **Structural idempotency**: same range + same k → same fold ID → duplicate detection prevents double-writes. LLM prose may vary across runs; the *location and scope* are fixed.
@@ -174,7 +146,6 @@ See `references/fold-template.md` for the canonical frontmatter and body layout.
 5. **No chaining**: wiki-fold does not invoke wiki-lint, wiki-ingest, autoresearch, or save.
 
 ---
-
 ## What NOT to do
 
 - Do not use Write/Edit during dry-run. Bash stdout only.
@@ -186,7 +157,6 @@ See `references/fold-template.md` for the canonical frontmatter and body layout.
 - Do not update `wiki/hot.md`. Ownership stays with save/ingest skills.
 
 ---
-
 ## Reversal
 
 Committed fold reversal (three commits, land in this order):
@@ -198,35 +168,12 @@ Or: `git revert` the three auto-commits. Child pages are untouched in either pat
 
 ---
 
-## Example dry-run sequence
+## Writes
 
-User: "fold the log, dry-run k=3"
+Before every page write: use the `tablinum-wiki` MCP tools (`wiki_write`, `wiki_edit`, `wiki_log`) when they are available; otherwise take the page lock (`bash scripts/wiki-lock.sh acquire <path>`, then `release`). Details: `references/concurrency-v1-7.md`.
 
-1. Parse `wiki/log.md` top 8 entries.
-2. Build structured children list (8 records).
-3. Read 0-10 referenced pages as needed.
-4. Produce fold ID: `fold-k3-from-2026-04-10-to-2026-04-23-n8`.
-5. Check `wiki/folds/fold-k3-from-2026-04-10-to-2026-04-23-n8.md` does not exist.
-6. Write fold body following the template.
-7. Run self-check (frontmatter/table consistency, count verification).
-8. Emit via `cat <<'EOF' ... EOF` to stdout.
-9. Report: "Dry-run complete. Fold ID: {FOLD-ID}. To commit: 'commit the fold'."
+## Reference files (read on demand)
 
----
-
-## How to think (10-principle mapping)
-
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Read the last 2^k log entries FULLY. Skimming defeats extractive summarization. |
-| 2 | OBSERVE (int) | Am I tempted to synthesize beyond what the child entries support? Extractive-only is the binding rule. |
-| 3 | LISTEN | Which themes emerge naturally from the child entries? Don't impose themes from outside the children. |
-| 4 | THINK | Extractive only. Every outcome must be traceable to a specific child entry. Count check at the end. |
-| 5 | CONNECT (lat) | Cross-entry patterns ARE the value-add. The single-entry view misses these. |
-| 6 | CONNECT (sys) | DragonScale Mechanism 1 + wiki-lock + address allocator. Folds are part of the memory architecture. |
-| 7 | FEEL | A good fold lets future-me skim a year of work in 5 minutes. Aim for that compression. |
-| 8 | ACCEPT | Dry-run first. Commit only when the self-check passes. Honor the bounded-scope constraint (no fold-of-folds yet). |
-| 9 | CREATE | Fold page at `wiki/folds/<fold-id>.md` linking to all child entries. |
-| 10 | GROW | Fold-of-folds (hierarchical level-stacking) is v_next scope — note as you encounter it, don't sneak it in. |
+- `references/concurrency-v1-7.md` — Concurrency (v1.7+): read before writing or editing wiki pages (locks, parallel writers).
+- `references/example-dry-run-sequence.md` — Example dry-run sequence: read for a worked example.
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

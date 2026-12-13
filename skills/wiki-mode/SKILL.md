@@ -1,6 +1,6 @@
 ---
 name: wiki-mode
-description: "Methodology modes for the Compound Vault. Lets the vault declare an organizational style (Engineering / LYT / PARA / Zettelkasten / Generic) that wiki-ingest, save, and autoresearch consult before filing new pages. Reads `.vault-meta/mode.json`; defaults to `generic` (v1.6/v1.7 behavior) when absent. Per the May 2026 compass artifact, methodology support was priority gap 5 — no other Claude+Obsidian competitor ships it as a first-class skill. Triggers on: set vault mode, switch to PARA, use LYT, what's my vault mode, zettelkasten setup, wiki mode, methodology mode, change mode, configure mode."
+description: "Methodology modes for the Compound Vault. Triggers on: set vault mode, switch to PARA, use LYT, what's my vault mode, zettelkasten setup, wiki mode, methodology mode, change mode, configure mode."
 allowed-tools: Read, Write, Bash
 ---
 
@@ -13,7 +13,6 @@ The v1.6 + v1.7 vault structure was opinion-free — `wiki/sources/`, `wiki/enti
 **Per May 2026 compass artifact**: This was priority gap 5 of the 5 identified. Ideaverse Pro 2.0 ($200 paid vault) ships LYT as an opinionated structure; no Claude+Obsidian competitor ships PARA / Zettelkasten / mode-aware routing as a first-class skill. v1.8 takes us from TIE → LEAD on the audit §9 methodology-support axis (5 of 7 axes #1).
 
 ---
-
 ## The five modes
 
 ### LYT (Linking Your Thinking — Nick Milo)
@@ -62,7 +61,6 @@ The v1.6 + v1.7 vault structure was opinion-free — `wiki/sources/`, `wiki/enti
 **When to use:** multi-project developer / operations work. Ships with the `engineering.base` dashboards. This is what tablinum's committed `mode.json` selects.
 
 ---
-
 ## How to set the mode
 
 ```bash
@@ -80,7 +78,6 @@ cat .vault-meta/mode.json | python3 -c 'import json,sys; print(json.load(sys.std
 To switch modes later: re-run `setup-mode.sh`. Existing files are NOT auto-migrated; the new mode only affects newly-filed pages from that point. Migration is a manual operation (see [migration section](#migration-between-modes) below).
 
 ---
-
 ## Mode config schema (`.vault-meta/mode.json`)
 
 ```json
@@ -126,7 +123,6 @@ To switch modes later: re-run `setup-mode.sh`. Existing files are NOT auto-migra
 The `config` block always includes ALL five modes; the active one is named by `mode`. This lets you switch modes without losing custom folder overrides.
 
 ---
-
 ## How other skills consume the mode
 
 The integration layer is in three skills:
@@ -150,7 +146,6 @@ The routing table:
 **engineering** (tablinum's shipped mode) routes like Generic for source/entity/concept (`wiki/sources/`, `wiki/entities/`, `wiki/concepts/`) but sends sessions to `wiki/sessions/` and research to `wiki/sources/research/`. Authoritative table: `wiki/meta/engineering-conventions.md`.
 
 ---
-
 ## Templates
 
 Per-mode templates live at `skills/wiki-mode/templates/`:
@@ -165,7 +160,6 @@ Per-mode templates live at `skills/wiki-mode/templates/`:
 Skills that file new pages consult the template matching the (mode, content-type) pair as a structural starting point. Templates are SUGGESTIONS; the skill's own content logic always wins.
 
 ---
-
 ## Migration between modes
 
 Switching modes does NOT auto-migrate existing files. Manual migration:
@@ -180,7 +174,6 @@ Why no auto-migration: the wiki contains your thinking. Auto-rewriting paths cou
 For LYT specifically: after switching to LYT, run `lint the wiki` (skill: wiki-lint) to identify orphan pages that would benefit from MOC inclusion.
 
 ---
-
 ## Feature gating
 
 This skill is universally available in v1.8+. No `bin/setup-*.sh` required for the skill itself — only for explicitly setting a non-default mode. Skills that consume the mode check for `.vault-meta/mode.json`; absence = generic.
@@ -196,35 +189,8 @@ fi
 
 ---
 
-## Why v1.8 ships this, not v2.0+
+## Reference files (read on demand)
 
-Per audit §9: methodology support is the cheapest axis to lead. Nobody else ships it. The implementation is mostly conventions + routing + templates; no new infrastructure, no new dependencies. It's the highest-ROI release in the roadmap before the bigger v2.0 (derive) + v2.5 (GUI) work.
-
-After v1.8: tablinum leads on 5 of 7 axes per compass artifact. The remaining 2 (GUI ergonomics, derivative outputs) are major releases by themselves.
-
----
-
-## Cross-reference
-
-- [`docs/methodology-modes-guide.md`](../../docs/methodology-modes-guide.md) — narrative guide, when-to-use-which decision tree
-- [`wiki/meta/methodology-modes.md`](../../wiki/meta/methodology-modes.md) — short decision tree
-- [`docs/compound-vault-guide.md`](../../docs/compound-vault-guide.md) — v1.7 omnibus (v1.8 builds on this)
-
----
-
-## How to think (10-principle mapping)
-
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Read `.vault-meta/mode.json` to know which mode is active before routing anything. |
-| 2 | OBSERVE (int) | Audit the assumption that mode=generic is the default — the user may be on LYT/PARA/Zettelkasten. |
-| 3 | LISTEN | The mode is the user's organizational instinct, not yours. Respect what they configured. |
-| 4 | THINK | Apply the mode-specific routing rule to the content type at hand (source / entity / concept / session / research). |
-| 5 | CONNECT (lat) | This skill's `safe_name` is the canonical sanitizer — wiki-ingest, save, autoresearch all funnel through here. |
-| 6 | CONNECT (sys) | Three consumer skills depend on `route` output; consistency across consumers is the v1.8 contract. |
-| 7 | FEEL | Does the routed path feel right to the user? `wiki/notes/Foo.md` (LYT) means something different from `wiki/concepts/Foo.md` (generic). |
-| 8 | ACCEPT | Mode choice is the user's call. Accept that PARA users will sometimes want to override the auto-route. |
-| 9 | CREATE | Return the routed path string — a single safe filesystem location. |
-| 10 | GROW | When modes change mid-vault, surface the migration cost honestly; existing pages do NOT auto-migrate. |
+- `references/why-v1-8-ships-this-not-v2-0.md` — Why v1.8 ships this, not v2.0+: read background only.
+- `references/cross-reference.md` — Cross-reference: read for links to related skills.
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

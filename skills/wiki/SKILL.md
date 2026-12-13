@@ -1,12 +1,6 @@
 ---
 name: wiki
-description: >
-  Claude + Obsidian knowledge companion. Sets up a persistent wiki vault, scaffolds
-  structure from a one-sentence description, and routes to specialized sub-skills.
-  Use for setup, scaffolding, cross-project referencing, and hot cache management.
-  Triggers on: "set up wiki", "scaffold vault", "create knowledge base", "/wiki",
-  "wiki setup", "obsidian vault", "knowledge base", "second brain setup",
-  "running notetaker", "persistent memory", "llm wiki".
+description: "Claude + Obsidian knowledge companion. Triggers on: \"set up wiki\", \"scaffold vault\", \"create knowledge base\", \"/wiki\", \"wiki setup\", \"obsidian vault\", \"knowledge base\", \"second brain setup\", \"running notetaker\", \"persistent memory\", \"llm wiki\"."
 allowed-tools: Read Write Edit Glob Grep Bash
 ---
 
@@ -19,7 +13,6 @@ The wiki is the product. Chat is just the interface.
 The key difference from RAG: the wiki is a persistent artifact. Cross-references are already there. Contradictions have been flagged. Synthesis already reflects everything read. Knowledge compounds like interest.
 
 ---
-
 ## Architecture
 
 Three layers:
@@ -57,7 +50,6 @@ Each content folder has a named `<Folder> Index.md` hub page (not an aliased `_i
 Dot-prefixed folders (`.raw/`) are hidden in Obsidian's file explorer and graph view. Use this for source documents.
 
 ---
-
 ## Hot Cache
 
 `wiki/hot.md` is a ~500-word summary of the most recent context. It exists so any session (or any other project pointing at this vault) can get recent context without crawling the full wiki.
@@ -97,7 +89,6 @@ YYYY-MM-DD. [what happened]
 Keep it under 500 words. It is a cache, not a journal. Overwrite it completely each time.
 
 ---
-
 ## Operations
 
 Route to the correct operation based on what the user says:
@@ -113,7 +104,6 @@ Route to the correct operation based on what the user says:
 | "/canvas", "add to canvas", "open canvas" | CANVAS | `canvas` |
 
 ---
-
 ## SCAFFOLD Operation
 
 Trigger: user describes what the vault is for.
@@ -165,7 +155,6 @@ Created: YYYY-MM-DD
 ```
 
 ---
-
 ## Cross-Project Referencing
 
 This is the force multiplier. Any Claude Code project can reference this vault without duplicating context.
@@ -191,7 +180,6 @@ Do NOT read the wiki for:
 This keeps token usage low. Hot cache costs ~500 tokens. Index costs ~1000 tokens. Individual pages cost 100-300 tokens each.
 
 ---
-
 ## Summary
 
 Your job as the LLM:
@@ -204,7 +192,6 @@ Your job as the LLM:
 7. Never modify .raw/ sources
 
 The human's job: curate sources, ask good questions, think about what it means. Everything else is on you.
-
 ## Community Footer
 
 After completing a **major operation**, append this footer as the very last output:
@@ -238,19 +225,6 @@ Do NOT show the footer after:
 
 ---
 
-## How to think (10-principle mapping)
+## Reference files (read on demand)
 
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Is there already a vault here? What state is it in? What hooks are configured? Read before scaffolding. |
-| 2 | OBSERVE (int) | Am I assuming the user knows what they want? First-run users often don't — slow down. |
-| 3 | LISTEN | The user's one-sentence vault description — the whole scaffold flows from this. Ask before assuming. |
-| 4 | THINK | Which folders, templates, substrate (kepano-substrate vs self-hosted)? Pick deliberately, not reflexively. |
-| 5 | CONNECT (lat) | How does this vault relate to the user's other projects? Cross-project reference is a first-class use case. |
-| 6 | CONNECT (sys) | Hooks + `.vault-meta/` + plugin install + CLAUDE.md routing rules wire together at setup. |
-| 7 | FEEL | First-run UX is the make-or-break moment for adoption. Confusion at scaffold = abandoned vault. |
-| 8 | ACCEPT | The scaffold is opinionated; don't pretend it's neutral. Document the opinions in the scaffold output. |
-| 9 | CREATE | Scaffold the folders, write `hot.md` + `index.md` + `log.md` with starting structure. |
-| 10 | GROW | Vault structure should evolve — what works at month 1 may not at month 12. Build for that evolution. |
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

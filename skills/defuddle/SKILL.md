@@ -1,6 +1,6 @@
 ---
 name: defuddle
-description: "Strip clutter from web pages before ingesting into the wiki. Removes ads, navigation, headers, footers, and boilerplate: leaving clean readable markdown that saves 40-60% tokens. Triggers on: defuddle, clean this page, strip this url, fetch and clean, clean web content before ingesting, strip ads, remove clutter, clean URL content, readable markdown from URL."
+description: "Strip clutter from web pages before ingesting into the wiki. Triggers on: defuddle, clean this page, strip this url, fetch and clean, clean web content before ingesting, strip ads, remove clutter, clean URL content, readable markdown from URL."
 allowed-tools: Read Bash
 ---
 
@@ -13,7 +13,6 @@ Use this before any URL ingestion. It is optional but strongly recommended. It c
 **Substrate note (v1.7+)**: Unlike `obsidian-markdown` / `obsidian-bases` / `json-canvas` (where we defer to kepano/obsidian-skills as upstream), the `defuddle` skill is original to tablinum — kepano's marketplace does not ship a defuddle skill. This is the canonical version. The underlying `defuddle-cli` is independent of either marketplace and lives at [github.com/kepano/defuddle](https://github.com/kepano/defuddle).
 
 ---
-
 ## Install
 
 ```bash
@@ -23,7 +22,6 @@ npm install -g defuddle-cli
 Verify: `defuddle --version`
 
 ---
-
 ## Usage
 
 ### Clean a URL directly
@@ -50,7 +48,6 @@ defuddle page.html
 ```
 
 ---
-
 ## When to Use
 
 **Use defuddle when:**
@@ -64,7 +61,6 @@ defuddle page.html
 - defuddle is not installed and the article is short enough to process raw
 
 ---
-
 ## Fallback
 
 If defuddle is not installed, check:
@@ -76,7 +72,6 @@ which defuddle 2>/dev/null || echo "not installed"
 If not installed: use WebFetch directly. The content will be less clean but still workable.
 
 ---
-
 ## Integration with /wiki-ingest
 
 The `/wiki-ingest` skill checks for defuddle automatically when a URL is passed. You do not need to run defuddle manually before ingesting a URL. The ingest skill will call it if available.
@@ -87,19 +82,6 @@ To manually clean a page and save before ingesting:
 
 ---
 
-## How to think (10-principle mapping)
+## Reference files (read on demand)
 
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Which URL? What's actually on the page? Don't assume the title matches the content. |
-| 2 | OBSERVE (int) | Am I assuming the page has the content the user expects? Verify before extracting. |
-| 3 | LISTEN | Did the user say "the article" (main content only) or "the link" (everything visible)? |
-| 4 | THINK | Strip boilerplate, preserve structure, capture metadata. Quote URLs in shell to avoid injection. |
-| 5 | CONNECT (lat) | How does this domain typically render? Some sites mangle defuddle's heuristics; track those. |
-| 6 | CONNECT (sys) | Shells out to defuddle-cli (kepano); output lands in `.raw/` for wiki-ingest pickup. |
-| 7 | FEEL | Clean markdown that reads like the original, not boilerplate residue. |
-| 8 | ACCEPT | Some pages don't extract well. Flag and move on; don't force when the heuristic loses. |
-| 9 | CREATE | Markdown to stdout, redirected to `.raw/articles/<slug>-<date>.md`. |
-| 10 | GROW | Extraction failures suggest defuddle-cli upgrade or alternative extractor — track them as backlog. |
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.
