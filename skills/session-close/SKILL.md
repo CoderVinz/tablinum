@@ -1,6 +1,6 @@
 ---
 name: session-close
-description: Use at the end of a work session in a tablinum vault, or when the user says "wrap up", "close the session", "save everything". Logs what was done, refreshes the hot cache, checks page locks, and commits; pushes only to the user's own private remote.
+description: "Use at the end of a work session in a tablinum vault, or when the user says \"wrap up\", \"close the session\", \"save everything\". Logs what was done, refreshes the hot cache, checks page locks, and commits; pushes only to the user's own private remote."
 ---
 
 # Session close

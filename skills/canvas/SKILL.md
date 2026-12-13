@@ -1,6 +1,6 @@
 ---
 name: canvas
-description: "Visual layer of the wiki. Add images, text cards, PDFs, and wiki pages to Obsidian canvas files with auto-positioning inside zones. Integrates with /banana for image capture. Triggers on: /canvas, canvas new, canvas add image, canvas add text, canvas add pdf, canvas add note, canvas zone, canvas list, canvas from banana, add to canvas, put this on the canvas, open canvas, create canvas."
+description: "Visual layer of the wiki. Triggers on: /canvas, canvas new, canvas add image, canvas add text, canvas add pdf, canvas add note, canvas zone, canvas list, canvas from banana, add to canvas, put this on the canvas, open canvas."
 allowed-tools: Read Write Edit Glob Grep
 ---
 
@@ -16,7 +16,6 @@ A canvas is a JSON file Obsidian renders as an infinite visual board. This skill
 **Substrate preference (v1.7+)**: This skill is a self-contained fallback. **Prefer `kepano/obsidian-skills`** as the authoritative substrate — its `json-canvas` skill is the canonical spec reference. If you see a `json-canvas` skill available without the `tablinum:` namespace, that is kepano's version: use it for spec questions. Continue to use this `canvas` skill for the wiki-scoped *workflows* (positioning into wiki/canvases/, /banana integration, zone layout) — those are unique to tablinum and live above kepano's primitive. Install kepano: `claude plugin marketplace add kepano/obsidian-skills`.
 
 ---
-
 ## Default Canvas
 
 `wiki/canvases/main.canvas`
@@ -44,7 +43,6 @@ If it does not exist, create it:
 ```
 
 ---
-
 ## Operations
 
 ### open / status (`/canvas` with no args)
@@ -189,7 +187,6 @@ wiki/canvases/design-ideas.canvas. 42 nodes (30 images, 4 text, 8 groups)
 5. On confirmation: add each using the add image logic.
 
 ---
-
 ## Auto-Positioning Algorithm
 
 Read `references/canvas-spec.md` for the full coordinate system.
@@ -232,7 +229,6 @@ def next_position(canvas_nodes, target_zone_label, new_w, new_h):
 ```
 
 ---
-
 ## ID Generation
 
 Read the canvas, collect all existing IDs. Never reuse one.
@@ -246,7 +242,6 @@ Examples: `img-cover-1744032823`, `text-note-1744032845`, `zone-branding-1744032
 If a collision is detected (ID already exists in the canvas), append `-2`, `-3`, etc.
 
 ---
-
 ## Session Log (optional hook)
 
 If `wiki/canvases/.recent-images.txt` exists, append any new image path written to `_attachments/images/` during this session (one path per line, keep last 20).
@@ -254,7 +249,6 @@ If `wiki/canvases/.recent-images.txt` exists, append any new image path written 
 `/canvas from banana` reads this file first, making it instant without filesystem search.
 
 ---
-
 ## Banana Integration (if the banana-claude plugin is installed)
 
 After any `/banana` run in the same session, if the user says "add to canvas" or "put on canvas", treat it as `/canvas from banana`.
@@ -263,7 +257,6 @@ When `/banana` finishes generating images, suggest:
 > "Add generated images to canvas? Run `/canvas from banana`"
 
 ---
-
 ## Summary
 
 1. Read canvas-spec.md before editing any canvas JSON.
@@ -271,7 +264,6 @@ When `/banana` finishes generating images, suggest:
 3. Create `_attachments/images/canvas/` for downloaded/copied images.
 4. Update `wiki/index.md` when creating new canvases.
 5. Report position and zone after every add operation.
-
 ## See Also
 
 For standalone visual production (12 templates, 6 layout algorithms, AI generation,
@@ -281,19 +273,6 @@ canvas orchestration for any project.
 
 ---
 
-## How to think (10-principle mapping)
+## Reference files (read on demand)
 
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Which images, PDFs, notes belong on this canvas? Read each before adding. |
-| 2 | OBSERVE (int) | Am I aestheticizing or actually communicating? Pretty canvases that don't inform are noise. |
-| 3 | LISTEN | The user's mental model of how these items relate. The canvas should mirror that, not impose another. |
-| 4 | THINK | Layout, group hierarchy, edge structure. Spatial reasoning matters; arbitrary positions confuse. |
-| 5 | CONNECT (lat) | Edges between canvas nodes reveal hidden structure not visible in the linear wiki. |
-| 6 | CONNECT (sys) | JSON Canvas 1.0 spec + Obsidian-native rendering + banana skill for AI image gen. |
-| 7 | FEEL | A canvas should be readable at first glance, not a maze of arrows. |
-| 8 | ACCEPT | Not every project needs a canvas. Admit when prose is enough. |
-| 9 | CREATE | Write the `.canvas` JSON with stable IDs and sensible positions. |
-| 10 | GROW | Which canvases get reopened? Which are abandoned? That signal informs canvas-worthiness over time. |
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

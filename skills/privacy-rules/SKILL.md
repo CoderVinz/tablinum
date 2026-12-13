@@ -1,6 +1,6 @@
 ---
 name: privacy-rules
-description: Privacy rules for an agent working on a tablinum vault. Use before writing a wiki page, a commit or pull request to a shared or public repository, or a request to an external service, and whenever a secret or other people's personal data comes up.
+description: "Privacy rules for an agent working on a tablinum vault. Use before writing a wiki page, a commit or pull request to a shared or public repository, or a request to an external service, and whenever a secret or other people's personal data comes up."
 ---
 
 # Privacy rules

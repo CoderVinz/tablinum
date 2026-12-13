@@ -1,13 +1,6 @@
 ---
 name: distill
-description: >
-  Periodic consolidation pass over the Obsidian wiki vault. Reads accumulated session
-  and meta notes, merges overlapping knowledge into evergreen concept pages, marks
-  superseded notes, maintains MOC navigation pages, enforces the hot cache eviction
-  policy, regenerates the index, and commits. Run monthly or after a burst of sessions
-  on one topic. Triggers on: "/distill", "distill", "distill the wiki",
-  "consolidate the wiki", "monthly distill", "merge session notes",
-  "compress the wiki", "evergreen pass".
+description: "Periodic consolidation pass over the Obsidian wiki vault. Triggers on: \"/distill\", \"distill\", \"distill the wiki\", \"consolidate the wiki\", \"monthly distill\", \"merge session notes\", \"compress the wiki\", \"evergreen pass\"."
 allowed-tools: Read Write Edit Glob Grep Bash
 ---
 

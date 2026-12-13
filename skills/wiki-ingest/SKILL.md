@@ -1,6 +1,6 @@
 ---
 name: wiki-ingest
-description: "Ingest sources into the Obsidian wiki vault. Reads a source, extracts entities and concepts, creates or updates wiki pages, cross-references, and logs the operation. Supports files, URLs, and batch mode. Triggers on: ingest, process this source, add this to the wiki, read and file this, batch ingest, ingest all of these, ingest this url."
+description: "Ingest sources into the Obsidian wiki vault. Triggers on: ingest, process this source, add this to the wiki, read and file this, batch ingest, ingest all of these, ingest this url."
 ---
 
 # wiki-ingest: Source Ingestion
@@ -10,75 +10,6 @@ Read the source. Write the wiki. Cross-reference everything. A single source typ
 **Syntax standard**: Write all Obsidian Markdown using proper Obsidian Flavored Markdown. Wikilinks as `[[Note Name]]`, callouts as `> [!type] Title`, embeds as `![[file]]`, properties as YAML frontmatter. If the kepano/obsidian-skills plugin is installed, prefer its canonical obsidian-markdown skill for Obsidian syntax reference. Otherwise, follow the guidance in this skill.
 
 ---
-
-## Transport (v1.7+)
-
-Before mutating any vault file, consult `.vault-meta/transport.json` (auto-created by `bash scripts/detect-transport.sh`). Use the `preferred` transport per the fallback chain:
-
-- **cli** — `obsidian-cli write "$VAULT" "$NOTE" < content.md` (or `append`, `property:set`); see [`skills/wiki-cli/SKILL.md`](../wiki-cli/SKILL.md)
-- **mcp-obsidian** / **mcpvault** — `mcp__obsidian-vault__write_note` and friends; see [`skills/wiki/references/mcp-setup.md`](../wiki/references/mcp-setup.md)
-- **filesystem** — Claude's `Write`/`Edit` tools with absolute vault-rooted paths (final floor; always works)
-
-Full decision tree: [`wiki/meta/transport-fallback.md`](../../wiki/meta/transport-fallback.md).
-
----
-
-## Mode awareness (v1.8+)
-
-Before creating any new wiki page, consult the vault's methodology mode via `python3 scripts/wiki-mode.py route <type> "<name>"`. The router returns the vault-relative path where the page should be filed.
-
-```bash
-SRC_PATH=$(python3 scripts/wiki-mode.py route source "Karpathy 2025 LLM Wiki essay")
-# generic:      wiki/sources/Karpathy-2025-LLM-Wiki-essay.md
-# lyt:          wiki/notes/Karpathy-2025-LLM-Wiki-essay.md  (also update relevant MOC)
-# para:         wiki/sources/Karpathy-2025-LLM-Wiki-essay.md
-# zettelkasten: wiki/20260517123456-Karpathy-2025-LLM-Wiki-essay.md
-
-ENT_PATH=$(python3 scripts/wiki-mode.py route entity "Andrej Karpathy")
-CON_PATH=$(python3 scripts/wiki-mode.py route concept "Compounding Vault Pattern")
-```
-
-If `.vault-meta/mode.json` is absent, the router returns mode=generic paths (identical to v1.7 behavior). No special-casing needed in this skill.
-
-Mode-specific follow-up:
-- **LYT**: after filing the atomic note, update the relevant MOC (`wiki/mocs/<topic>-moc.md`) to link the new note. If no MOC exists for the topic, create one using `skills/wiki-mode/templates/lyt/moc-template.md`.
-- **Zettelkasten**: filename already includes the timestamp ID. Populate the `id:` frontmatter field to match.
-- **PARA**: source summaries land in `wiki/sources/`, entities in `wiki/entities/`, concepts in `wiki/concepts/` (see `wiki/meta/engineering-conventions.md` for the full routing table). Repos also go in `wiki/sources/`.
-
-## Concurrency (v1.7+)
-
-**Preferred when available — `tablinum-wiki` MCP tools.** If `wiki_write`, `wiki_edit`, `wiki_log` and `wiki_hash` are among your tools (server in `mcp/tablinum-wiki/`), use them for every page write instead of the manual steps below: `wiki_write` takes and releases the page lock, enforces the frontmatter contract, refuses text that matches known secret patterns, fills `created`/`updated` and allocates the page address atomically through `scripts/allocate-address.sh`; `wiki_log` adds the log entry at the top of `wiki/log.md`. To change part of an existing page use `wiki_edit` (exact, unique passage); to rewrite it, call `wiki_hash` first and pass it as `base_hash` with `mode="replace"`. A refusal means fix the content, never write the file directly. Without these tools, follow the manual procedure below.
-
-**Multi-writer is safe in v1.7.** The latent corruption bug from v1.6 — where two parallel sub-agents writing to the same page could silently trample each other — is closed by per-file advisory locking. Every wiki page write MUST be preceded by `wiki-lock acquire <path>`.
-
-```bash
-# Acquire — blocks (returns 75 EX_TEMPFAIL) if another writer holds the lock
-if bash scripts/wiki-lock.sh acquire wiki/concepts/Foo.md; then
-  # ... do the write via the §Transport-selected method ...
-  bash scripts/wiki-lock.sh release wiki/concepts/Foo.md
-else
-  # rc=75: another writer is in flight. Retry once after 2s; if still held,
-  # log to wiki/log.md and skip this page rather than overwrite.
-  sleep 2
-  bash scripts/wiki-lock.sh acquire wiki/concepts/Foo.md && {
-    # write …
-    bash scripts/wiki-lock.sh release wiki/concepts/Foo.md
-  } || echo "skipped wiki/concepts/Foo.md (locked); logged to wiki/log.md"
-fi
-```
-
-Properties:
-- **Per-file granularity.** Locks key on `sha1(<vault-relative-path>)`; concurrent writes to DIFFERENT pages run in parallel.
-- **Age-based staleness.** Default `STALE_AFTER_SEC=60`. A crashed holder unblocks in ≤60 seconds without manual intervention. See `scripts/wiki-lock.sh` header for the full semantics.
-- **Cross-process release.** Release is `rm -f` (no PID match required). Skill authors are trusted to release locks they acquire; cross-skill release is allowed by design (a janitor running `wiki-lock clear-stale --max-age 0` is the canonical recovery path).
-- **The PostToolUse hook now defers `git add` if any locks are currently held**, so the auto-commit doesn't fire mid-ingest and produce torn commits. See `hooks/hooks.json`.
-
-`wiki-lock` is unconditional in v1.7+ — there is no feature gate, no fallback. Skills that don't acquire locks are racing against any other writer. The script is in core, not opt-in.
-
-Sub-agent rule from v1.6 — *"Sub-agents MUST NOT call `scripts/allocate-address.sh`"* — is preserved (orchestrator still backfills addresses to keep the counter monotonic). The NEW rule is: *sub-agents MAY now write pages, but MUST acquire locks first.* See `agents/wiki-ingest.md`.
-
----
-
 ## Delta Tracking
 
 Before ingesting any file, check `.raw/.manifest.json` to avoid re-processing unchanged sources.
@@ -115,7 +46,6 @@ Before ingesting any file, check `.raw/.manifest.json` to avoid re-processing un
 Skip delta checking if the user says "force ingest" or "re-ingest".
 
 ---
-
 ## URL Ingestion
 
 Trigger: user passes a URL starting with `https://`.
@@ -135,7 +65,6 @@ Steps:
 5. Proceed with **Single Source Ingest** starting at step 2 (file is now in `.raw/`).
 
 ---
-
 ## Image / Vision Ingestion
 
 Trigger: user passes an image file path (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`, `.avif`).
@@ -161,7 +90,6 @@ Steps:
 Use cases: whiteboard photos, screenshots, diagrams, infographics, document scans.
 
 ---
-
 ## Single Source Ingest
 
 Trigger: user drops a file into `.raw/` or pastes content.
@@ -193,7 +121,6 @@ Steps:
 11. **Check for contradictions.** If new info conflicts with existing pages, add `> [!contradiction]` callouts on both pages.
 
 ---
-
 ## Batch Ingest
 
 Trigger: user drops multiple files or says "ingest all of these."
@@ -209,7 +136,6 @@ Steps:
 Batch ingest is less interactive. For 30+ sources, expect significant processing time. Check in with the user after every 10 sources.
 
 ---
-
 ## Context Window Discipline
 
 Token budget matters. Follow these rules during ingest:
@@ -222,7 +148,6 @@ Token budget matters. Follow these rules during ingest:
 - Use search (`/search/simple/`) to find specific content without reading full pages.
 
 ---
-
 ## Contradictions
 
 > [!note] Custom callout dependency
@@ -246,7 +171,6 @@ On the new source summary, reference it:
 Do not silently overwrite old claims. Flag and let the user decide.
 
 ---
-
 ## What Not to Do
 
 - **Source files under `.raw/` are immutable.** Do not modify the files that users drop there (articles, transcripts, images). The `.raw/.manifest.json` delta tracker and its `address_map` (DragonScale Mechanism 2) are the only files under `.raw/` that `wiki-ingest` itself maintains. Treat every other file under `.raw/` as read-only source content.
@@ -256,112 +180,14 @@ Do not silently overwrite old claims. Flag and let the user decide.
 
 ---
 
-## Address Assignment (DragonScale Mechanism 2 MVP)
+## Writes
 
-**Opt-in feature**. DragonScale address assignment runs only if `scripts/allocate-address.sh` is present AND `.vault-meta/address-counter.txt` exists (i.e. `bash bin/setup-dragonscale.sh` has been run). Otherwise, skip this entire section and proceed with ingest normally. This gate matches `wiki-lint`'s exactly, so ingest and lint are never split-brained on whether addresses are active.
+Before every page write: use the `tablinum-wiki` MCP tools (`wiki_write`, `wiki_edit`, `wiki_log`) when they are available; otherwise take the page lock (`bash scripts/wiki-lock.sh acquire <path>`, then `release`). Details: `references/concurrency-v1-7.md`.
 
-**Feature detection (run at start of every ingest)**:
+## Reference files (read on demand)
 
-```bash
-if [ -x ./scripts/allocate-address.sh ] && [ -f ./.vault-meta/address-counter.txt ]; then
-  DRAGONSCALE_ADDRESSES=1
-else
-  DRAGONSCALE_ADDRESSES=0
-fi
-```
-
-When `DRAGONSCALE_ADDRESSES=0`, pages are created without an `address:` frontmatter field, and `wiki-lint`'s Address Validation section is skipped entirely (missing addresses are not flagged in any severity). This preserves default plugin behavior for vaults that have not adopted DragonScale.
-
-When `DRAGONSCALE_ADDRESSES=1`, proceed with the rest of this section.
-
----
-
-Every **newly created non-meta wiki page** gets a stable address in its frontmatter:
-
-```yaml
-address: c-000042
-```
-
-Format: `c-<6-digit-counter>`. The `c-` prefix stands for "creation-order counter." Zero-padded.
-
-Rollout baseline: **2026-04-23** (Phase 2 ship date). Pages with `created:` >= this date are post-rollout and MUST have an address (unless excluded below). Pages with `created:` earlier are legacy-exempt until a deliberate backfill pass assigns `l-NNNNNN` addresses.
-
-### Required tool: `scripts/allocate-address.sh`
-
-Address allocation is delegated to an atomic Bash helper. The helper uses `flock` on `.vault-meta/.address.lock` to prevent read-use-increment races and recovers the counter by scanning existing frontmatter if the counter file is missing.
-
-```bash
-ADDR=$(./scripts/allocate-address.sh)
-# ADDR is now e.g. "c-000042"; counter is already incremented
-```
-
-**CRITICAL**: never use the Write or Edit tool on `.vault-meta/address-counter.txt`. That would fire the PostToolUse hook, which runs `git add wiki/ .raw/` and can accidentally commit unrelated pending wiki changes under a generic message. Counter mutation is **only** permitted through the helper script (Bash tool).
-
-### Helper modes
-
-- `./scripts/allocate-address.sh` — atomically reserves and returns the next address.
-- `./scripts/allocate-address.sh --peek` — prints the next value without reserving (safe, read-only).
-- `./scripts/allocate-address.sh --rebuild` — recomputes the counter from the highest observed `c-NNNNNN` in existing frontmatter. Never resets to 1 silently if pages already have addresses. Run this if the counter file is suspected corrupt.
-
-### Assignment procedure (per new page)
-
-1. Before writing a new non-meta page, call `./scripts/allocate-address.sh` and capture the output.
-2. Include `address: c-XXXXXX` in the page's frontmatter.
-3. Record the path-to-address mapping in `.raw/.manifest.json` under a new top-level key `address_map` (see schema below).
-
-### `address_map` in `.raw/.manifest.json`
-
-```json
-{
-  "sources": { ... },
-  "address_map": {
-    "wiki/concepts/Example.md": "c-000042",
-    "wiki/entities/Another.md": "c-000043"
-  }
-}
-```
-
-On re-ingest of the same source (whether by `--force` or a changed hash), always consult `address_map` first. If the target page path has a prior address, REUSE it. Do not allocate a new one.
-
-On a page rename, the skill must update the `address_map` key (old path -> new path) while preserving the address value.
-
-### Exclusions (do NOT assign an address to)
-
-- Meta files: `_index.md`, `index.md`, `log.md`, `hot.md`, `overview.md`, `dashboard.md`, `dashboard.base`, `Wiki Map.md`, `getting-started.md`.
-- Fold pages under `wiki/folds/` (they use their own deterministic `fold_id`).
-- Pre-rollout legacy pages (`created:` < 2026-04-23). Legacy pages get `l-NNNNNN` addresses only via a deliberate backfill operation.
-
-### Idempotency rules
-
-- If a page being (re)written already has an `address:` field in its current content, REUSE it. Do not allocate a new one.
-- If a source is re-ingested and `address_map` has a mapping for the target path, reuse that mapping.
-- If the source has been ingested before AND the target page has no address AND the page `created:` date is post-rollout, allocate an address and record it. This covers the case where an older ingest produced a page before Phase 2 rollout; the rollout cutoff still applies (pages dated pre-2026-04-23 stay legacy).
-
-### Concurrency policy
-
-- **Single-writer only** in Phase 2. Do not run parallel ingests from multiple Claude sessions or sub-agents that assign addresses. The `flock` in the helper prevents counter corruption but does not serialize page writes themselves.
-- Sub-agents (codex, general-purpose) that are dispatched for research or review MUST NOT call the allocator. They are read-only in this respect.
-- Multi-writer support is a deferred feature.
-
-### Batch ingest
-
-Assign addresses sequentially during single-source-ingest for each source. Do not pre-reserve a block of counter values. The helper is cheap (one lock, one integer read/write).
-
----
-
-## How to think (10-principle mapping)
-
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Read the source file completely before extracting anything. No shortcuts on long sources. |
-| 2 | OBSERVE (int) | Am I biased toward the source's framing? Where do my disagreements live? Note them as contradiction callouts. |
-| 3 | LISTEN | The user's source-selection intent — what made THIS source worth ingesting, and what is the user hoping to extract? |
-| 4 | THINK | Which entities deserve pages? Which concepts? What cross-references? What contradictions with existing pages? |
-| 5 | CONNECT (lat) | This source's claims vs other sources already in the wiki. Contradictions are the highest-signal finding. |
-| 6 | CONNECT (sys) | `wiki-mode.py route` for paths + `wiki-lock.sh` for safety + index/log/hot for consumer visibility. |
-| 7 | FEEL | A page that compounds — useful in 6 months, not just today. Skip filler; favor synthesis over transcription. |
-| 8 | ACCEPT | Not every claim is wiki-worthy. Editorial judgment is part of ingest, not a bug to remove. |
-| 9 | CREATE | Source + entity + concept pages with full frontmatter; cross-references; contradiction callouts where needed. |
-| 10 | GROW | Contradictions found mid-ingest are the most valuable wiki signal. File them as questions for follow-up, not silently. |
+- `references/transport-v1-7.md` — Transport (v1.7+): read when choosing how to read or write the vault.
+- `references/mode-awareness-v1-8.md` — Mode awareness (v1.8+): read when the vault has `.vault-meta/mode.json`.
+- `references/concurrency-v1-7.md` — Concurrency (v1.7+): read before writing or editing wiki pages (locks, parallel writers).
+- `references/address-assignment-dragonscale-mechanism-2-mvp.md` — Address Assignment (DragonScale Mechanism 2 MVP): read only for the DragonScale address feature (opt-in).
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

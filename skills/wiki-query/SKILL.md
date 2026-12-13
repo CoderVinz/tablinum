@@ -1,6 +1,6 @@
 ---
 name: wiki-query
-description: "Answer questions using the Obsidian wiki vault. Reads hot cache first, then index, then relevant pages. Synthesizes answers with citations. Files good answers back as wiki pages. Supports quick, standard, and deep modes. Triggers on: what do you know about, query:, what is, explain, summarize, find in wiki, search the wiki, based on the wiki, wiki query quick, wiki query deep."
+description: "Answer questions using the Obsidian wiki vault. Triggers on: what do you know about, query:, what is, explain, summarize, find in wiki, search the wiki, based on the wiki, wiki query quick, wiki query deep."
 allowed-tools: Read Glob Grep
 ---
 
@@ -9,19 +9,6 @@ allowed-tools: Read Glob Grep
 The wiki has already done the synthesis work. Read strategically, answer precisely, and file good answers back so the knowledge compounds.
 
 ---
-
-## Transport (v1.7+)
-
-Reads should prefer the same transport the rest of the plugin uses. Consult `.vault-meta/transport.json` (auto-created by `bash scripts/detect-transport.sh`) and use the `preferred` entry:
-
-- **cli** — `obsidian-cli read "$VAULT" "$NOTE"` and `obsidian-cli search "$VAULT" "<query>"` (Obsidian-native ranking); see [`skills/wiki-cli/SKILL.md`](../wiki-cli/SKILL.md)
-- **mcp-obsidian** / **mcpvault** — `mcp__obsidian-vault__read_note`, `search_notes`; see [`skills/wiki/references/mcp-setup.md`](../wiki/references/mcp-setup.md)
-- **filesystem** — Claude's `Read` and `Glob`/`Grep` tools (final floor; always works)
-
-Full decision tree: [`wiki/meta/transport-fallback.md`](../../wiki/meta/transport-fallback.md). Quick mode (hot.md only) is transport-agnostic — always uses `Read`.
-
----
-
 ## Retrieval (v1.7+)
 
 If `wiki-retrieve` is feature-detected — `[ -x scripts/retrieve.py ] && [ -d .vault-meta/chunks ] && [ -f .vault-meta/bm25/index.json ]` — Standard and Deep modes consult it BEFORE the legacy hot→index→drill chain:
@@ -39,11 +26,9 @@ Quick mode always skips retrieval (hot.md only — keeps the ~1,500 token budget
 Full spec: [`skills/wiki-retrieve/SKILL.md`](../wiki-retrieve/SKILL.md). Setup: `bash bin/setup-retrieve.sh`. The legacy read-order workflows below remain authoritative when wiki-retrieve is not installed.
 
 ---
-
 ## Search tool (optional)
 
 If a hybrid search tool is configured (MCP `wiki-search`, set up with `bin/setup-search.sh`, see `docs/hybrid-search.md`), use it before opening whole pages in Standard and Deep mode: one broad query, `limit` 3-5, a short `snippet_length`, then open the best result. One reformulation at most; for exact strings use `grep` first. Without the tool, nothing changes: use `wiki-retrieve` when provisioned, otherwise the paths below.
-
 ## Query Modes
 
 Three depths. Choose based on the question complexity.
@@ -55,7 +40,6 @@ Three depths. Choose based on the question complexity.
 | **Deep** | `query deep: ...` or "thorough", "comprehensive" | Full wiki + optional web | ~8,000+ | "Compare A vs B across everything", synthesis, gap analysis |
 
 ---
-
 ## Quick Mode
 
 Use when the answer is likely in the hot cache or index summary.
@@ -68,7 +52,6 @@ Use when the answer is likely in the hot cache or index summary.
 Do not open individual wiki pages in quick mode.
 
 ---
-
 ## Standard Query Workflow
 
 1. **Read** `wiki/hot.md` (with topic cards, open only the matching `wiki/hot/<topic>.md`) first. It may already have the answer or directly relevant context.
@@ -79,7 +62,6 @@ Do not open individual wiki pages in quick mode.
 6. If the question reveals a **gap**: say "I don't have enough on X. Want to find a source?"
 
 ---
-
 ## Deep Mode
 
 Use for synthesis questions, comparisons, or "tell me everything about X."
@@ -92,7 +74,6 @@ Use for synthesis questions, comparisons, or "tell me everything about X."
 6. Always file the result back as a wiki page. Deep answers are too valuable to lose.
 
 ---
-
 ## Token Discipline
 
 Read the minimum needed:
@@ -107,7 +88,6 @@ Read the minimum needed:
 If hot.md has the answer, respond without reading further.
 
 ---
-
 ## Index Format Reference
 
 The master index (`wiki/index.md`) looks like:
@@ -132,7 +112,6 @@ The master index (`wiki/index.md`) looks like:
 Scan the section headers first to determine which sections to read.
 
 ---
-
 ## Domain Sub-Index Format
 
 Each domain folder has a `_index.md` for focused lookups:
@@ -158,7 +137,6 @@ updated: YYYY-MM-DD
 Use sub-indexes when the question is scoped to one domain. Avoid reading the full master index for narrow queries.
 
 ---
-
 ## Filing Answers Back
 
 Good answers compound into the wiki. Don't let insights disappear into chat history.
@@ -187,7 +165,6 @@ Then write the answer as the page body. Include citations. Link every mentioned 
 After filing, add an entry to `wiki/index.md` under Questions and append to `wiki/log.md`.
 
 ---
-
 ## Gap Handling
 
 If the question cannot be answered from the wiki:
@@ -199,19 +176,7 @@ If the question cannot be answered from the wiki:
 
 ---
 
-## How to think (10-principle mapping)
+## Reference files (read on demand)
 
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Read `wiki/hot.md` first, then `wiki/index.md`, then specific pages. Don't skip the cache. |
-| 2 | OBSERVE (int) | Am I synthesizing from training-data memory when I should be citing wiki pages? Check the source of each claim. |
-| 3 | LISTEN | What is the user's REAL question? The surface query is often a proxy for a deeper need. |
-| 4 | THINK | Quick / standard / deep mode? Match depth to question complexity, not eagerness. |
-| 5 | CONNECT (lat) | Are there pages I missed that would CHANGE the answer? Cross-check related pages before answering. |
-| 6 | CONNECT (sys) | Hot cache + index + wiki-retrieve (when provisioned) layer into a single retrieval pipeline. |
-| 7 | FEEL | Cite specific pages, not vague references. Future-me wants traceability back to the source page. |
-| 8 | ACCEPT | When the wiki doesn't have the answer, say so explicitly. Don't fabricate from training data. |
-| 9 | CREATE | The answer with citations + an offer to file the answer if it's worth keeping. |
-| 10 | GROW | Questions the wiki can't answer are content gaps — log them as autoresearch inputs. |
+- `references/transport-v1-7.md` — Transport (v1.7+): read when choosing how to read or write the vault.
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

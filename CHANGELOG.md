@@ -18,6 +18,7 @@ then `--apply`). To see exactly which notes and links will change first:
 
 ### Added — context efficiency (all opt-in)
 
+- **Skills (behaviour change, last commit of the series, easy to drop):** optional sections (concurrency, transport, mode awareness, DragonScale details, the 10-principle mapping, roadmap) moved to `skills/<name>/references/` with a short list saying when to read each; the write skills keep a two-line `Writes` rule in the body; descriptions shortened but trigger phrases kept. `think` is left whole.
 - `tablinum-wiki` MCP server (`mcp/tablinum-wiki/`): `wiki_write`, `wiki_edit`, `wiki_log`, `wiki_hash` write pages under the page lock, check the frontmatter contract, refuse text that looks like a secret and write atomically. Write skills prefer it when present. `session-close` and `privacy-rules` skills.
 - `scripts/split-long-page.py` and `scripts/split-skill-references.py`: split long pages into parts (checked line by line after writing) and move optional skill sections to `references/`.
 - Topic hot cards: with a `wiki/hot/` folder, `wiki/hot.md` is a short router and each topic has a card; `save`, `wiki-ingest`, `wiki-query`, `autoresearch`, `distill` and the Stop hook follow it. Without the folder nothing changes. `docs/hot-cache-topics.md`.
