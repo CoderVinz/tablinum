@@ -16,6 +16,16 @@ then `--apply`). To see exactly which notes and links will change first:
 `bash bin/migrations/014-name-project-notes.sh --dry-run`. Lines starting with
 `KEEP` (note not renamed) or `CHECK` (link left as is) need a look by hand.
 
+### Added — context efficiency (all opt-in)
+
+- `tablinum-wiki` MCP server (`mcp/tablinum-wiki/`): `wiki_write`, `wiki_edit`, `wiki_log`, `wiki_hash` write pages under the page lock, check the frontmatter contract, refuse text that looks like a secret and write atomically. Write skills prefer it when present. `session-close` and `privacy-rules` skills.
+- `scripts/split-long-page.py` and `scripts/split-skill-references.py`: split long pages into parts (checked line by line after writing) and move optional skill sections to `references/`.
+- Topic hot cards: with a `wiki/hot/` folder, `wiki/hot.md` is a short router and each topic has a card; `save`, `wiki-ingest`, `wiki-query`, `autoresearch`, `distill` and the Stop hook follow it. Without the folder nothing changes. `docs/hot-cache-topics.md`.
+- Hybrid search: `bin/setup-search.sh` installs `obsidian-hybrid-search` (pinned, outside the repo, install scripts off), keeps the index out of git and prints the MCP entry; `wiki-query` uses the tool when configured. `docs/hybrid-search.md`.
+- Encrypted pages: `scripts/wiki-private.sh` (age) with a placeholder next to each encrypted page, `check` and an optional `bin/hooks/pre-commit`. `docs/encrypted-pages.md`.
+- `SETUP.md` step 8b: how an agent installs and verifies each optional feature, one at a time.
+- Tests: `python3 -I mcp/tablinum-wiki/test_wikitools.py`, `python3 -I scripts/test_split_tools.py`, `bash scripts/test_setup_search.sh`, `bash scripts/test_wiki_private.sh` (skipped without age).
+
 ### Changed
 - **Project main note is named after the project** (proposed in PR #1):
   `projects/<slug>/<Project Name>.md` instead of `_project.md`, so wikilinks are
