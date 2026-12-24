@@ -27,6 +27,14 @@ Full decision tree: [`wiki/meta/transport-fallback.md`](../../wiki/meta/transpor
 
 ## Lint Checks
 
+Start with the mechanical checks. `scripts/wiki-check.py` reads every page in about a second and changes nothing:
+
+```bash
+python3 scripts/wiki-check.py            # --json, --only dead-links,orphans, --under projects/
+```
+
+It covers items 1, 2, 6 and 7 below, duplicate file names and duplicate addresses. Take its findings as they are instead of opening pages to look for them, then spend your reading on items 3, 4 and 5, which need judgement. Without Python, do all the items by hand.
+
 Work through these in order:
 
 1. **Orphan pages**. Wiki pages with no inbound wikilinks. They exist but nothing points to them.

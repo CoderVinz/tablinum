@@ -34,6 +34,10 @@ then `--apply`). To see exactly which notes and links will change first:
   only applies through `migrate-structure.sh` (snapshot + rollback); run
   directly it only previews. Fixture test: `bash scripts/test_migration_014.sh`.
 
+### Added — mechanical wiki checks
+
+- `scripts/wiki-check.py`: dead links, orphan pages, frontmatter gaps, empty sections, duplicate file names and addresses. Read-only, standard library, about a second on 1,000 notes. `wiki-lint` runs it first and keeps the agent's reading for the checks that need judgement. Tests: `python3 -I scripts/test_wiki_check.py`.
+
 ### Added
 - **Optional personal-network layer** (proposed in PR #1), off by default:
   templates `life-person`, `life-group`, `life-event`, `life-place`, the
