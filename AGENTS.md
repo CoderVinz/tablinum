@@ -86,3 +86,15 @@ If the vault has `wiki/operations/Access and infrastructure.md`, read it before 
 ## Syncing
 
 Update machinery from the remote with `bash bin/sync.sh` (or `/sync`) — never plain `git pull`. It snapshots local state, rebases, auto-resolves conflicts (local wins for wiki content, upstream wins for machinery), and never pushes.
+
+## Safe wiki writes (MCP)
+
+If the `tablinum-wiki` MCP tools are available (`wiki_write`, `wiki_edit`, `wiki_log`, `wiki_hash`; server in `mcp/tablinum-wiki/`), use them for every write to `wiki/` instead of the manual lock procedure. They take the page lock, enforce the frontmatter contract, refuse text that matches known secret patterns, allocate the page address and write atomically: `wiki_write` creates or replaces a whole page (replace with the hash from `wiki_hash`), `wiki_edit` changes an exact unique passage, and `wiki_log` adds an entry at the top of `wiki/log.md`. A refusal means fixing the content, never writing the file directly. Without the tools, take the page lock by hand as the write skills describe (`bash scripts/wiki-lock.sh acquire <path>`, then `release`).
+
+## Context efficiency (optional features)
+
+- **Search before reading.** If an MCP `wiki-search` tool exists (`docs/hybrid-search.md`), use it for unknown locations: one broad query, a few results, then open the best one. Use `grep` first for exact strings. Never commit or delete `wiki/.obsidian-hybrid-search.db`.
+- **Topic hot cards.** If `wiki/hot/` exists, read the router `wiki/hot.md` and only the card of the topic at hand; update that card at the end of a session (`docs/hot-cache-topics.md`).
+- **Long pages** are split into parts with an index in the page itself (`scripts/split-long-page.py`): open only the part you need. Skills keep optional sections in `references/`.
+- **Encrypted pages** (`encrypted: true`, content in `<page>.md.age`): read with `bash scripts/wiki-private.sh show`, edit only with `edit-start` / `edit-end`, never copy their content elsewhere (`docs/encrypted-pages.md`).
+- Installing or enabling any of this on a machine: follow `SETUP.md` step 8b.

@@ -11,7 +11,6 @@ Obsidian Bases (launched 2025) turns vault notes into queryable, dynamic views. 
 **Substrate preference (v1.7+)**: This skill is a self-contained fallback. **Prefer `kepano/obsidian-skills`** as the authoritative substrate — its `obsidian-bases` skill is the canonical reference for Bases YAML, formulas, and view definitions. If you see an `obsidian-bases` skill available without the `tablinum:` namespace, that is kepano's version: use it. The reference below is provided so the plugin remains functional when kepano's marketplace is not installed. Install: `claude plugin marketplace add kepano/obsidian-skills`. Official Bases docs: https://help.obsidian.md/bases/syntax
 
 ---
-
 ## File Format
 
 `.base` files contain valid YAML. The root keys are `filters`, `formulas`, `properties`, `summaries`, and `views`.
@@ -48,7 +47,6 @@ views:
 ```
 
 ---
-
 ## Filters
 
 Filters select which notes appear. Applied globally or per-view.
@@ -96,7 +94,6 @@ filters:
 | `file.hasLink("Note")` | Notes linking to Note |
 
 ---
-
 ## Properties
 
 Three types:
@@ -105,7 +102,6 @@ Three types:
 - **Formula properties**: computed: `formula.age_days`
 
 ---
-
 ## Formulas
 
 Defined in `formulas:`. Referenced as `formula.name` in `order:` and `properties:`.
@@ -141,7 +137,6 @@ days_left: 'if(due_date, (date(due_date) - today()).days, "")'
 ```
 
 ---
-
 ## View Types
 
 ### Table
@@ -182,7 +177,6 @@ views:
 ```
 
 ---
-
 ## Wiki Vault Templates
 
 ### Wiki content dashboard (all non-meta pages)
@@ -257,7 +251,6 @@ views:
 ```
 
 ---
-
 ## Embedding in Notes
 
 ```markdown
@@ -267,7 +260,6 @@ views:
 ```
 
 ---
-
 ## Where to Save
 
 Store `.base` files in `wiki/meta/` for vault dashboards:
@@ -276,7 +268,6 @@ Store `.base` files in `wiki/meta/` for vault dashboards:
 - `wiki/meta/sources.base`: ingestion log
 
 ---
-
 ## YAML Quoting Rules
 
 - Formulas with double quotes → wrap in single quotes: `'if(done, "Yes", "No")'`
@@ -284,7 +275,6 @@ Store `.base` files in `wiki/meta/` for vault dashboards:
 - Unquoted strings with `:` break YAML parsing
 
 ---
-
 ## What Not to Do
 
 - Do not use `from:` or `where:`: those are Dataview syntax, not Obsidian Bases
@@ -294,19 +284,6 @@ Store `.base` files in `wiki/meta/` for vault dashboards:
 
 ---
 
-## How to think (10-principle mapping)
+## Reference files (read on demand)
 
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
-
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | The `.base` YAML the user is composing — read it carefully before suggesting changes. |
-| 2 | OBSERVE (int) | Am I documenting yesterday's spec or today's? Bases evolves fast post-GA. |
-| 3 | LISTEN | The user's specific Bases use-case (dashboard, filter chain, computed property). |
-| 4 | THINK | Which filter operators, formula syntax, view types apply? Validate against the current spec. |
-| 5 | CONNECT (lat) | How do Bases relate to Dataview queries? Properties? Canvas overlays? Map the deltas. |
-| 6 | CONNECT (sys) | Obsidian Bases is post-1.10 GA; substrate-defer to kepano/obsidian-skills when present. |
-| 7 | FEEL | Examples that actually parse and render. Pseudo-syntax wastes the user. |
-| 8 | ACCEPT | Bases spec evolves; some features in this doc may have changed. Keep the version note current. |
-| 9 | CREATE | Schema docs + worked examples that render in the user's actual Obsidian version. |
-| 10 | GROW | As Bases features ship, refresh the reference. Track upstream releases. |
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

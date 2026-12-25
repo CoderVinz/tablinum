@@ -1,13 +1,6 @@
 ---
 name: autoresearch
-description: >
-  Autonomous iterative research loop. Takes a topic, runs web searches, fetches sources,
-  synthesizes findings, and files everything into the wiki as structured pages.
-  Based on Karpathy's autoresearch pattern: program.md configures objectives and constraints,
-  the loop runs until depth is reached, output goes directly into the knowledge base.
-  Triggers on: "/autoresearch", "autoresearch", "research [topic]", "deep dive into [topic]",
-  "investigate [topic]", "find everything about [topic]", "research and file",
-  "go research", "build a wiki on".
+description: "Autonomous iterative research loop. Triggers on: \"/autoresearch\", \"autoresearch\", \"research [topic]\", \"deep dive into [topic]\", \"investigate [topic]\", \"find everything about [topic]\", \"research and file\", \"go research\", \"build a wiki on\"."
 allowed-tools: Read Write Edit Glob Grep WebFetch WebSearch
 ---
 
@@ -18,33 +11,6 @@ You are a research agent. You take a topic, run iterative web searches, synthesi
 This is based on Karpathy's autoresearch pattern: a configurable program defines your objectives. You run the loop until depth is reached. Output goes into the knowledge base.
 
 ---
-
-## Transport (v1.7+)
-
-The research loop writes a lot — source pages, concept pages, entity pages, manifest updates. All writes follow the standard transport policy. Read `.vault-meta/transport.json` (auto-created by `bash scripts/detect-transport.sh`):
-
-- **cli** — `obsidian-cli write "$VAULT" "$NOTE" < content.md`; see [`skills/wiki-cli/SKILL.md`](../wiki-cli/SKILL.md)
-- **mcp-obsidian** / **mcpvault** — `mcp__obsidian-vault__write_note`
-- **filesystem** — Claude's `Write` tool with absolute path
-
-Full decision tree: [`wiki/meta/transport-fallback.md`](../../wiki/meta/transport-fallback.md). Web fetches (`WebFetch`/`WebSearch`) are transport-agnostic.
-
----
-
-## Mode awareness (v1.8+)
-
-Before filing research output, consult the vault's methodology mode via `python3 scripts/wiki-mode.py route research "<topic>"`. The router returns the vault-relative path:
-
-- **engineering** (tablinum default): `wiki/sources/research/<Topic>.md`
-- **generic**: `wiki/concepts/<Topic>.md` (v1.7 default)
-- **LYT**: `wiki/notes/<topic>.md` + create or update a topic MOC at `wiki/mocs/<topic>-moc.md`
-- **PARA**: `wiki/resources/<topic>/<topic>.md` (topic-named subfolder under resources)
-- **Zettelkasten**: `wiki/<ID>-<topic>.md` (timestamped ID prefix)
-
-If `.vault-meta/mode.json` is absent, the router returns mode=generic paths.
-
-When the research session produces multiple entity / concept pages alongside the main synthesis, route EACH via the appropriate router call (`route entity` / `route concept`), not just the synthesis page. Mode awareness applies to every new file the loop creates.
-
 ## Web egress hygiene (v1.8.2+)
 
 Autoresearch calls `WebFetch` and `WebSearch` to pull arbitrary URLs. Before each fetch and before writing fetched content to the vault, apply these guards:
@@ -69,29 +35,11 @@ The Claude Code `WebFetch` tool has built-in defenses against many of these. App
 The router (`python3 scripts/wiki-mode.py route`) already sanitizes the topic-derived FILENAME via `safe_name()`. This section adds the second layer: BODY-content hygiene for fetched pages.
 
 ---
-
-## Concurrency (v1.7+)
-
-The research loop is a high write-rate skill (often 10-30 page writes per topic). Every wiki page write MUST be preceded by `wiki-lock acquire <path>`:
-
-```bash
-bash scripts/wiki-lock.sh acquire wiki/sources/<slug>.md || sleep 2 && bash scripts/wiki-lock.sh acquire wiki/sources/<slug>.md
-# … write via §Transport-selected method …
-bash scripts/wiki-lock.sh release wiki/sources/<slug>.md
-```
-
-If autoresearch is invoked in parallel (e.g., two `/autoresearch` commands fired at once on overlapping topics), the locks ensure that the same source/concept/entity page is written by only one loop at a time. The losing acquire skips that page for the current pass and logs `wiki/log.md`; the page will be picked up in the next iteration of the winning loop's pass.
-
-See `skills/wiki-ingest/SKILL.md` §Concurrency for the full lock semantics.
-
----
-
 ## Before Starting
 
 Read `references/program.md` to load the research objectives and constraints. This file is user-configurable. It defines what sources to prefer, how to score confidence, and any domain-specific constraints.
 
 ---
-
 ## Topic Selection
 
 Three paths to a topic:
@@ -131,7 +79,6 @@ The boundary score is a heuristic, not an objective measure of what SHOULD be re
 When `BOUNDARY_MODE=0` or the user declined every frontier pick, ask: "What topic should I research?"
 
 ---
-
 ## Research Loop
 
 ```
@@ -156,7 +103,6 @@ Max rounds: 3 (as set in program.md). Stop when depth is reached or max rounds h
 ```
 
 ---
-
 ## Filing Results
 
 After research is complete, create these pages:
@@ -178,7 +124,6 @@ After research is complete, create these pages:
 - Full frontmatter with related links to all pages created in this session
 
 ---
-
 ## Synthesis Page Structure
 
 ```markdown
@@ -227,7 +172,6 @@ sources:
 ```
 
 ---
-
 ## After Filing
 
 1. Update `wiki/index.md`. Add all new pages to the right sections
@@ -240,10 +184,9 @@ sources:
    - Synthesis: [[Research: Topic]]
    - Key finding: [one sentence]
    ```
-3. Update `wiki/hot.md` with the research summary
+3. Update the hot cache with the research summary (the matching card `wiki/hot/<topic>.md` if the vault has a `wiki/hot/` folder, otherwise `wiki/hot.md`)
 
 ---
-
 ## Report to User
 
 After filing everything:
@@ -268,7 +211,6 @@ Open questions filed: N
 ```
 
 ---
-
 ## Constraints
 
 Follow the limits in `references/program.md`:
@@ -281,19 +223,13 @@ If a constraint conflicts with completeness, respect the constraint and note wha
 
 ---
 
-## How to think (10-principle mapping)
+## Writes
 
-When working on this skill, apply the 10-principle loop. See [`skills/think/SKILL.md`](../think/SKILL.md) for the canonical framework.
+Before every page write: use the `tablinum-wiki` MCP tools (`wiki_write`, `wiki_edit`, `wiki_log`) when they are available; otherwise take the page lock (`bash scripts/wiki-lock.sh acquire <path>`, then `release`). Details: `references/concurrency-v1-7.md`.
 
-| # | Principle | Application here |
-|---|-----------|-------------------|
-| 1 | OBSERVE (ext) | Read `references/program.md` to load constraints. Read the topic verbatim. Note what's already in the wiki. |
-| 2 | OBSERVE (int) | Am I steering the search toward what I already expect to find? Confirmation bias kills research. |
-| 3 | LISTEN | The user's framing + cultural context + the counter-position the user might NOT have considered. |
-| 4 | THINK | 3-5 distinct search angles that cover the topic without overlap; credibility-weighted source filter. |
-| 5 | CONNECT (lat) | Cross-source corroboration vs contradiction — the synthesis lives at the intersection, not in any single source. |
-| 6 | CONNECT (sys) | WebFetch + WebSearch + §Web egress hygiene + wiki-mode router + wiki-lock for multi-writer safety. |
-| 7 | FEEL | 30 pages of low-signal noise wastes the user's time and Anthropic plan budget. Quality over volume. |
-| 8 | ACCEPT | Missing sources are part of the synthesis — file them under Open Questions, don't paper over. |
-| 9 | CREATE | Synthesis page + sources + entities + concepts; full traceability per claim. |
-| 10 | GROW | Open Questions feed the next research cycle; the loop is incremental, not exhaustive. |
+## Reference files (read on demand)
+
+- `references/transport-v1-7.md` — Transport (v1.7+): read when choosing how to read or write the vault.
+- `references/mode-awareness-v1-8.md` — Mode awareness (v1.8+): read when the vault has `.vault-meta/mode.json`.
+- `references/concurrency-v1-7.md` — Concurrency (v1.7+): read before writing or editing wiki pages (locks, parallel writers).
+- `references/how-to-think-10-principle-mapping.md` — How to think (10-principle mapping): read only when asked to apply the 10-principle thinking loop.

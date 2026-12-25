@@ -26,6 +26,8 @@ Usage:
   tiling-check.py --allow-remote-ollama # accept non-localhost OLLAMA_URL
 """
 
+from __future__ import annotations
+
 import argparse
 import fcntl
 import hashlib
@@ -56,7 +58,7 @@ THRESHOLDS_PATH = META_DIR / "tiling-thresholds.json"
 EXCLUDE_TYPES = {"meta", "fold"}
 EXCLUDE_FILENAMES = {
     "_index.md", "index.md", "log.md", "hot.md", "overview.md",
-    "dashboard.md", "Wiki Map.md", "getting-started.md",
+    "dashboard.md", "Wiki Map.md", "getting-started.md", "AGENTS.md",
 }
 EXCLUDE_PATH_PREFIXES = ("wiki/folds/", "wiki/meta/", "wiki/life/")  # life: personal, never embedded
 MAX_BODY_BYTES = 128 * 1024
@@ -139,6 +141,9 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
     tm = TYPE_RE.search(fm_raw)
     if tm:
         fm["type"] = tm.group(1).strip().strip('"').strip("'")
+    pm = re.search(r"(?m)^parent:[ \t]*[\"']?\[\[([^\]|#]+)", fm_raw)
+    if pm:
+        fm["parent"] = pm.group(1).strip()
     return fm, body
 
 
@@ -235,6 +240,9 @@ def included(path: Path, fm: dict) -> tuple[bool, str]:
             return False, f"under {prefix}"
     if fm.get("type") in EXCLUDE_TYPES:
         return False, f"type={fm['type']}"
+    # a part written by scripts/split-long-page.py sits in a folder named after its parent page
+    if fm.get("parent", "").split("/")[-1] == path.parent.name:
+        return False, "part of a split page"
     return True, "included"
 
 

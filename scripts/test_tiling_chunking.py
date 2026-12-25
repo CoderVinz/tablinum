@@ -59,4 +59,14 @@ except urllib.error.URLError as exc:
     assert not isinstance(exc, urllib.error.HTTPError)
 assert calls == [6000], calls
 
+# parts written by split-long-page.py and agent instruction files are not compared
+fm, _ = tc.parse_frontmatter('---\ntype: note\nparent: "[[Long Page]]"\n---\nbody')
+wiki = tc.VAULT_ROOT / "wiki"
+assert tc.included(wiki / "Long Page" / "part-01.md", fm) == (False, "part of a split page")
+assert tc.included(wiki / "Long Page.md", {"type": "note"}) == (True, "included")
+assert tc.included(wiki / "projects" / "AGENTS.md", {})[0] is False
+for value in ("", ' ""', ' "[[Topic]]"'):  # an unrelated or empty parent does not hide a page
+    fm, _ = tc.parse_frontmatter(f"---\ntype: note\nparent:{value}\nstatus: active\n---\nbody")
+    assert tc.included(wiki / "Long Page" / "x.md", fm) == (True, "included"), (value, fm)
+
 print("ok")

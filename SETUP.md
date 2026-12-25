@@ -143,6 +143,20 @@ Mechanisms with missing deps **fail closed / no-op** — the setup script prints
 
 **Verify after enabling:** `bash bin/setup-dragonscale.sh` again — the "Sanity checks" block reports `next address`, `python3`, `ollama`, `nomic-embed` status. `/wiki-lint` will then validate addresses (uniqueness, format, post-rollout enforcement).
 
+## 8b. Optional features (one at a time)
+
+Each is opt-in and independent. Ask the user which ones they want; for each, run the check first (steps are idempotent), do the install, then run the verification and report. **Read any third-party code before installing it, and install nothing the user did not ask for.** Tell the user, one at a time, which steps only they can do (accounts, key backups, editing an agent's configuration).
+
+| Feature | Install | Verify | Manual steps for the user |
+|---------|---------|--------|---------------------------|
+| Safe wiki writes (MCP) | `mcp/tablinum-wiki/README.md` | `python3 -I mcp/tablinum-wiki/test_wikitools.py`; the agent lists `wiki_write` among its tools | add the server to the agent's MCP configuration, restart the agent |
+| Hybrid search | `bash bin/setup-search.sh --dry-run`, then `bash bin/setup-search.sh` (Node 22+; `docs/hybrid-search.md`) | `bash bin/setup-search.sh --check`; a query for a known page returns it | add the printed MCP entry, restart the agent |
+| Topic hot cards | `docs/hot-cache-topics.md` (migration steps) | the router is under ~40 lines; entry counts before and after match | none |
+| Encrypted pages | `brew install age` / `apt install age`, `bash scripts/wiki-private.sh init` (`docs/encrypted-pages.md`) | `bash scripts/test_wiki_private.sh` | **back up the key** (password manager + paper) before encrypting anything; on a new machine restore it first (never `init --new-key` by reflex); install the hook (`cp bin/hooks/pre-commit .git/hooks/pre-commit` if none exists) |
+| Long pages and skills | `scripts/split-long-page.py`, `scripts/split-skill-references.py` | `python3 -I scripts/test_split_tools.py` | none |
+
+On WSL keep the vault, the search folder and the age key on the Linux side (the same environment as the agent) and write MCP entries with paths that environment can see. The search index (`wiki/.obsidian-hybrid-search.db`) contains page text: it is excluded from git by the setup script and must never be committed or deleted by hand. On every new machine repeat the install steps; the index and the encryption key are not in the repository.
+
 ## 9. Changing job or laptop
 
 Nothing to migrate: work content belongs to the employer and stays (or is disposed of) per their policy. On the next machine, start again from step 0 — the system, templates, and any machinery improvements you pushed from the personal machine are all in the repo.
